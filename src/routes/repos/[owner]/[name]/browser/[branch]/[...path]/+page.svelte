@@ -10,6 +10,7 @@
   import { getCommands } from "#lib/commands.svelte.js";
   import AppMenu from "#lib/components/app-menu.svelte";
   import SongSearch from "#lib/components/song-search.svelte";
+  import Toolbar from "#lib/components/toolbar.svelte";
   import { fetchFolder, saveSong } from "#lib/github.js";
   import { gitHubToken } from "#lib/settings.svelte.js";
   import { getPageTitle } from "#lib/song-title.js";
@@ -31,7 +32,6 @@
     List,
     ListItem,
     Shortcut,
-    TopAppBar,
   } from "kosui";
   import type { PageProps } from "./$types.js";
 
@@ -120,7 +120,7 @@
   <title>{getPageTitle(title)}</title>
 </svelte:head>
 
-<TopAppBar>
+<Toolbar>
   {#snippet leading()}
     <Button
       href={path ? folderAddress(repo, branch, parentOf(path)) : "/"}
@@ -130,14 +130,13 @@
       aria-label="Back"
     />
   {/snippet}
-  {title}
   {#snippet trailing()}
     <SongSearch bind:this={search} {repo} {branch} />
     <AppMenu />
   {/snippet}
-</TopAppBar>
+</Toolbar>
 
-<main class="mx-auto min-h-[calc(100dvh-4rem)] max-w-3xl p-4 pb-24">
+<main class="mx-auto min-h-[calc(100dvh-3.5rem)] max-w-3xl p-4 pb-24">
   <Breadcrumbs path={crumbs} class="mb-2 px-4 text-sm" />
   {#await items}
     <LinearProgress aria-label="Loading" />

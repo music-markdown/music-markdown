@@ -3,6 +3,7 @@
   import { folderAddress } from "#lib/addresses.js";
   import { getCommands } from "#lib/commands.svelte.js";
   import AppMenu from "#lib/components/app-menu.svelte";
+  import Toolbar from "#lib/components/toolbar.svelte";
   import { fetchDefaultBranch } from "#lib/github.js";
   import { parseRepo, repos } from "#lib/repos.svelte.js";
   import { gitHubToken } from "#lib/settings.svelte.js";
@@ -17,7 +18,6 @@
     List,
     ListItem,
     Shortcut,
-    TopAppBar,
   } from "kosui";
 
   const dialogs = getDialogs();
@@ -74,15 +74,19 @@
   <title>{APP_TITLE}</title>
 </svelte:head>
 
-<TopAppBar>
+<Toolbar>
   {#snippet leading()}
-    <img src="/logo.svg" alt="" class="h-12 p-2 dark:brightness-200" />
+    <img
+      src="/logo.svg"
+      alt=""
+      class="h-12 max-w-none p-2 dark:brightness-200"
+    />
+    <h1 class="pe-4 text-lg whitespace-nowrap">Music Markdown</h1>
   {/snippet}
-  Music Markdown
   {#snippet trailing()}<AppMenu />{/snippet}
-</TopAppBar>
+</Toolbar>
 
-<main class="mx-auto min-h-[calc(100dvh-4rem)] max-w-3xl p-4 pb-24">
+<main class="mx-auto min-h-[calc(100dvh-3.5rem)] max-w-3xl p-4 pb-24">
   <List>
     {#each repos.value as repo (repo)}
       {#snippet leading()}<BookMarked size={24} />{/snippet}
