@@ -5,3 +5,7 @@ declare module "markdown-it-music" {
 }
 
 declare module "markdown-it-music/lib/chord";
+
+declare module "markdown-it-music/header.js" {
+  export function getHeader(): string;
+}
