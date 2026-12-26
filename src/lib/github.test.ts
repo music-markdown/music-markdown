@@ -1,5 +1,11 @@
 import { Base64 } from "js-base64";
-import { fetchSong, gitHubApiFetch, isValidGithubToken } from "./github.js";
+import {
+  fetchFolder,
+  fetchSong,
+  fetchSongPaths,
+  gitHubApiFetch,
+  isValidGithubToken,
+} from "./github.js";
 
 const fetch = vi.fn<typeof globalThis.fetch>();
 vi.stubGlobal("fetch", fetch);
@@ -94,5 +100,38 @@ describe("GitHub API", () => {
     await expect(fetchSong("o/r", "main", "a.md", "")).rejects.toThrow(
       /wasn't found/,
     );
+  });
+
+  test("fetchFolder lists folders first, each in alphabetical order", async () => {
+    fetch.mockResolvedValue(
+      Response.json([
+        { name: "b.md", type: "file" },
+        { name: "Zydeco", type: "dir" },
+        { name: "a.md", type: "file" },
+        { name: "Folk", type: "dir" },
+      ]),
+    );
+    const items = await fetchFolder("o/r", "main", "", "");
+    expect(items.map(({ name }) => name)).toEqual([
+      "Folk",
+      "Zydeco",
+      "a.md",
+      "b.md",
+    ]);
+  });
+
+  test("fetchSongPaths leaves out folders and other files", async () => {
+    fetch.mockResolvedValue(
+      Response.json({
+        tree: [
+          { path: "Folk", type: "tree" },
+          { path: "Folk/a.md", type: "blob" },
+          { path: "LICENSE", type: "blob" },
+        ],
+      }),
+    );
+    await expect(fetchSongPaths("o/r", "main", "")).resolves.toEqual([
+      "Folk/a.md",
+    ]);
   });
 });

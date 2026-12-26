@@ -4,6 +4,12 @@ import { Stored } from "./stored.svelte.js";
 export const THEMES = ["light", "dark", "system"] as const;
 export type Theme = (typeof THEMES)[number];
 
+export const THEME_LABELS: Record<Theme, string> = {
+  light: "Light",
+  dark: "Dark",
+  system: "System",
+};
+
 export const gitHubToken = new Stored("gitHubToken", "");
 
 // app.html reads it too, to set the theme before the app loads.

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { theme, THEMES } from "#lib/settings.svelte.js";
+  import { theme, THEME_LABELS, THEMES } from "#lib/settings.svelte.js";
   import { DEFAULTS, type SongPrefs } from "#lib/song-prefs.svelte.js";
   import { Minus, Plus, RotateCcw } from "@lucide/svelte";
   import { Button, ButtonGroup, Slider, ToggleButton } from "kosui";
@@ -12,7 +12,6 @@
   let { prefs, onChange }: Props = $props();
 
   const COLUMNS = [1, 2, 3, 4, 5, 6, 7, 8];
-  const THEME_LABELS = { light: "Light", dark: "Dark", system: "System" };
 
   // Each step doubles the size, so halving and doubling are as far apart.
   const ZOOM_MARKS = [-2, -1, 0, 1, 2].map((value) => ({
