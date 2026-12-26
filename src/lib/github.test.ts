@@ -1,10 +1,12 @@
 import { Base64 } from "js-base64";
 import {
+  ConflictError,
   fetchFolder,
   fetchSong,
   fetchSongPaths,
   gitHubApiFetch,
   isValidGithubToken,
+  saveSong,
 } from "./github.js";
 
 const fetch = vi.fn<typeof globalThis.fetch>();
@@ -84,11 +86,15 @@ describe("GitHub API", () => {
 
   test("fetchSong decodes the song, whatever its name and language", async () => {
     fetch.mockResolvedValue(
-      Response.json({ type: "file", content: Base64.encode("# 海阔天空") }),
+      Response.json({
+        type: "file",
+        content: Base64.encode("# 海阔天空"),
+        sha: "1",
+      }),
     );
     await expect(
       fetchSong("o/r", "main", "Rock & Roll/Who? #1.md", ""),
-    ).resolves.toEqual("# 海阔天空");
+    ).resolves.toEqual({ markdown: "# 海阔天空", sha: "1" });
     const { url } = fetch.mock.calls[0][0] as Request;
     expect(new URL(url).pathname).toEqual(
       "/repos/o/r/contents/Rock%20%26%20Roll/Who%3F%20%231.md",
@@ -100,6 +106,26 @@ describe("GitHub API", () => {
     await expect(fetchSong("o/r", "main", "a.md", "")).rejects.toThrow(
       /wasn't found/,
     );
+  });
+
+  test("saveSong replaces the version it was given and returns the new one", async () => {
+    fetch.mockResolvedValue(Response.json({ content: { sha: "2" } }));
+    await expect(
+      saveSong("o/r", "main", "a.md", { markdown: "# 海", sha: "1" }, "token"),
+    ).resolves.toEqual("2");
+    const body = await (fetch.mock.calls[0][0] as Request).json();
+    expect(body).toMatchObject({ branch: "main", sha: "1" });
+    expect(Base64.decode(body.content)).toEqual("# 海");
+  });
+
+  test.each([
+    ["a song changed on GitHub", 409, "1"],
+    ["a new song whose name is taken", 422, undefined],
+  ])("saveSong won't overwrite %s", async (_, status, sha) => {
+    fetch.mockResolvedValue(new Response("{}", { status }));
+    await expect(
+      saveSong("o/r", "main", "a.md", { markdown: "", sha }, "token"),
+    ).rejects.toThrow(ConflictError);
   });
 
   test("fetchFolder lists folders first, each in alphabetical order", async () => {

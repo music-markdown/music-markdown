@@ -4,7 +4,7 @@
   import SongSearch from "#lib/components/song-search.svelte";
   import SongSettings from "#lib/components/song-settings.svelte";
   import Song from "#lib/components/song.svelte";
-  import { folderAddress, parentOf } from "#lib/addresses.js";
+  import { editorAddress, folderAddress, parentOf } from "#lib/addresses.js";
   import { fetchSong } from "#lib/github.js";
   import { gitHubToken } from "#lib/settings.svelte.js";
   import {
@@ -13,7 +13,7 @@
     type SongPrefs,
   } from "#lib/song-prefs.svelte.js";
   import { getPageTitle, getSongTitle } from "#lib/song-title.js";
-  import { ArrowLeft, SlidersHorizontal } from "@lucide/svelte";
+  import { ArrowLeft, Pencil, SlidersHorizontal } from "@lucide/svelte";
   import { Alert, Button, LinearProgress, Sheet, TopAppBar } from "kosui";
   import type { PageProps } from "./$types.js";
 
@@ -32,7 +32,7 @@
     title = undefined;
     let current = true;
     source.then(
-      (markdown) => current && (title = getSongTitle(markdown)),
+      ({ markdown }) => current && (title = getSongTitle(markdown)),
       () => {},
     );
     return () => (current = false);
@@ -92,6 +92,13 @@
   {#snippet trailing()}
     <SongSearch {repo} branch={params.branch} />
     <Button
+      href={editorAddress(repo, params.branch, params.path)}
+      icon={Pencil}
+      variant="plain"
+      tooltip="Edit"
+      aria-label="Edit"
+    />
+    <Button
       icon={SlidersHorizontal}
       variant="plain"
       tooltip="Display"
@@ -114,7 +121,7 @@
 <main class="p-2">
   {#await source}
     <LinearProgress aria-label="Loading" />
-  {:then markdown}
+  {:then { markdown }}
     <Song source={markdown} {...prefs} />
   {:catch error}
     <Alert color="error">{error.message}</Alert>
