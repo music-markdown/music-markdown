@@ -3,39 +3,6 @@ import { encodePath } from "./addresses.js";
 
 const GITHUB_API_URL = "https://api.github.com";
 
-interface GitHubFile {
-  message: string;
-  content: string;
-  branch: string;
-  sha?: string;
-}
-
-export async function putContents(
-  repo: string,
-  path: string,
-  content: string,
-  sha: string | null,
-  branch: string,
-  gitHubToken: string,
-) {
-  const body: GitHubFile = {
-    message: `Music Markdown published ${path}`,
-    content: Base64.encode(content),
-    branch,
-  };
-
-  if (sha) {
-    body.sha = sha;
-  }
-
-  return gitHubApiFetch(`/repos/${repo}/contents/${encodePath(path)}`, {
-    method: "PUT",
-    mode: "cors",
-    body: JSON.stringify(body),
-    gitHubToken,
-  });
-}
-
 export function isValidGithubToken(gitHubToken: string | null) {
   return (
     !!gitHubToken &&
@@ -68,19 +35,69 @@ export async function gitHubApiFetch(
   return fetch(new Request(input, init));
 }
 
-/** Fetches a song's Markdown. */
+export interface SongFile {
+  markdown: string;
+  /** Identifies this version of the file to GitHub. */
+  sha: string;
+}
+
 export async function fetchSong(
   repo: string,
   branch: string,
   path: string,
   gitHubToken: string,
-): Promise<string> {
-  const file = await getJson<{ type: string; content: string }>(
+): Promise<SongFile> {
+  const file = await getJson<{ type: string; content: string; sha: string }>(
     contentsPath(repo, branch, path),
     { what: path, gitHubToken },
   );
   if (file.type !== "file") throw new Error(`${path} is not a file.`);
-  return Base64.decode(file.content);
+  return { markdown: Base64.decode(file.content), sha: file.sha };
+}
+
+/** The song on GitHub isn't the version being replaced. */
+export class ConflictError extends Error {}
+
+/**
+ * Saves a song, replacing the version with the given sha, or creating the song
+ * if there isn't one. Returns the new version's sha.
+ */
+export async function saveSong(
+  repo: string,
+  branch: string,
+  path: string,
+  { markdown, sha }: { markdown: string; sha?: string },
+  gitHubToken: string,
+): Promise<string> {
+  if (!gitHubToken) throw new Error("Saving to GitHub needs a token.");
+  const response = await gitHubApiFetch(
+    `/repos/${repo}/contents/${encodePath(path)}`,
+    {
+      method: "PUT",
+      body: JSON.stringify({
+        message: `Music Markdown published ${path}`,
+        content: Base64.encode(markdown),
+        branch,
+        sha,
+      }),
+      gitHubToken,
+    },
+  );
+  switch (response.status) {
+    case 200:
+    case 201:
+      return (await response.json()).content.sha;
+    case 401:
+      throw new Error(explain(401, path));
+    case 403:
+    case 404:
+      throw new Error(`Your token can't save to ${repo}.`);
+    case 409:
+      throw new ConflictError(`${path} has changed on GitHub.`);
+    case 422:
+      if (!sha) throw new ConflictError(`${path} already exists.`);
+  }
+  throw new Error(`GitHub couldn't save ${path} (${response.status}).`);
 }
 
 export async function fetchDefaultBranch(repo: string, gitHubToken: string) {

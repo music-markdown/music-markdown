@@ -1,19 +1,23 @@
 <script lang="ts">
+  import { goto } from "$app/navigation";
   import {
+    editorAddress,
     folderAddress,
     parentOf,
     repoAddress,
     songAddress,
   } from "#lib/addresses.js";
   import SongSearch from "#lib/components/song-search.svelte";
-  import { fetchFolder } from "#lib/github.js";
+  import { fetchFolder, saveSong } from "#lib/github.js";
   import { gitHubToken } from "#lib/settings.svelte.js";
   import { getPageTitle } from "#lib/song-title.js";
-  import { ArrowLeft, FileMusic, Folder } from "@lucide/svelte";
+  import { ArrowLeft, FileMusic, Folder, Plus } from "@lucide/svelte";
   import {
     Alert,
     Breadcrumbs,
     Button,
+    Fab,
+    getDialogs,
     LinearProgress,
     List,
     ListItem,
@@ -22,6 +26,8 @@
   import type { PageProps } from "./$types.js";
 
   const { params }: PageProps = $props();
+
+  const dialogs = getDialogs();
 
   const repo = $derived(`${params.owner}/${params.name}`);
   const branch = $derived(params.branch);
@@ -40,6 +46,36 @@
       href: folderAddress(repo, branch, folders.slice(0, index + 1).join("/")),
     })),
   ]);
+
+  async function create(value = "", problem = "") {
+    const text = await dialogs.prompt({
+      title: "New song",
+      message: problem || `Name the song. It will be added to ${title}.`,
+      input: { value, placeholder: "Song name" },
+      acceptText: "Create",
+    });
+    if (text === undefined) return;
+    const name = text.trim();
+    if (!/^[^<>:"/\\|?*]+$/.test(name)) {
+      return create(
+        text,
+        "A name can't be empty or contain any of < > : \" / \\ | ? *",
+      );
+    }
+    const path = [...folders, `${name}.md`].join("/");
+    try {
+      await saveSong(
+        repo,
+        branch,
+        path,
+        { markdown: `---\n---\n\n# ${name}\n` },
+        gitHubToken.value,
+      );
+    } catch (error) {
+      return create(text, (error as Error).message);
+    }
+    goto(editorAddress(repo, branch, path));
+  }
 </script>
 
 <svelte:head>
@@ -64,7 +100,7 @@
   {/snippet}
 </TopAppBar>
 
-<main class="mx-auto max-w-3xl p-4">
+<main class="mx-auto min-h-[calc(100dvh-4rem)] max-w-3xl p-4 pb-24">
   <Breadcrumbs path={crumbs} class="mb-2 px-4 text-sm" />
   {#await items}
     <LinearProgress aria-label="Loading" />
@@ -89,3 +125,10 @@
     <Alert color="error">{error.message}</Alert>
   {/await}
 </main>
+<Fab
+  icon={Plus}
+  class="top-auto bottom-4 mr-4 ml-auto"
+  onclick={() => create()}
+>
+  New song
+</Fab>

@@ -10,6 +10,10 @@ export function songAddress(repo: string, branch: string, path: string) {
   return address(repo, "viewer", branch, path);
 }
 
+export function editorAddress(repo: string, branch: string, path: string) {
+  return address(repo, "editor", branch, path);
+}
+
 /** The folder holding a file or folder, which is "" at the top. */
 export function parentOf(path: string) {
   return path.split("/").slice(0, -1).join("/");
