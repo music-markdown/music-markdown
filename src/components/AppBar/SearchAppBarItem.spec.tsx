@@ -38,4 +38,22 @@ describe("SearchAppBarItem", () => {
     expect(screen.getByText("song1.md")).toBeInTheDocument();
     expect(screen.getByText("song2.md")).toBeInTheDocument();
   });
+  it("focuses the search box when / is pressed in the viewer", async () => {
+    fetch.mockResponse(JSON.stringify({ tree: [{ path: "song1.md" }] }));
+
+    render(
+      <GitHubApiProvider>
+        <MemoryRouter initialEntries={["/repos/o/r/viewer/b/song1.md"]}>
+          <Route path={`${REPO_REGEX}/:mode/:branch/:path*`}>
+            <SearchAppBarItem />
+          </Route>
+        </MemoryRouter>
+      </GitHubApiProvider>,
+    );
+
+    const input = await screen.findByLabelText("Jump to…");
+    fireEvent.keyDown(document, { key: "/" });
+
+    expect(input).toHaveFocus();
+  });
 });
