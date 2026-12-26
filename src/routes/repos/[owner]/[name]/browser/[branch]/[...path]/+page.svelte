@@ -42,13 +42,13 @@
 
   const repo = $derived(`${params.owner}/${params.name}`);
   const branch = $derived(params.branch);
-  let items = $derived(
-    fetchFolder(repo, branch, params.path, gitHubToken.value),
-  );
+  // Links from earlier versions of the app end with a slash.
+  const path = $derived(params.path.replace(/\/$/, ""));
+  let items = $derived(fetchFolder(repo, branch, path, gitHubToken.value));
 
   let search: SongSearch;
 
-  const folders = $derived(params.path ? params.path.split("/") : []);
+  const folders = $derived(path ? path.split("/") : []);
   const title = $derived(folders.at(-1) ?? params.name);
   const crumbs = $derived([
     { title: "Home", href: "/" },
@@ -80,7 +80,7 @@
   ]);
 
   function refresh() {
-    items = fetchFolder(repo, branch, params.path, gitHubToken.value);
+    items = fetchFolder(repo, branch, path, gitHubToken.value);
     search.refresh();
   }
 
@@ -123,9 +123,7 @@
 <TopAppBar>
   {#snippet leading()}
     <Button
-      href={params.path
-        ? folderAddress(repo, branch, parentOf(params.path))
-        : "/"}
+      href={path ? folderAddress(repo, branch, parentOf(path)) : "/"}
       icon={ArrowLeft}
       variant="plain"
       tooltip="Back"

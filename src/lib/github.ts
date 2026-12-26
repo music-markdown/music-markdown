@@ -32,7 +32,13 @@ export async function gitHubApiFetch(
     };
   }
 
-  return fetch(new Request(input, init));
+  try {
+    return await fetch(new Request(input, init));
+  } catch (error) {
+    throw new Error("GitHub can't be reached. You may be offline.", {
+      cause: error,
+    });
+  }
 }
 
 export interface SongFile {
