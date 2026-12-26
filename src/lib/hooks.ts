@@ -70,6 +70,18 @@ export function useLocalStorage<T>(
   return [storedValue, setValue];
 }
 
+// Sets the browser tab title while the calling component is mounted, and
+// restores the previous title when it unmounts.
+export function useDocumentTitle(title: string) {
+  useEffect(() => {
+    const previousTitle = document.title;
+    document.title = title;
+    return () => {
+      document.title = previousTitle;
+    };
+  }, [title]);
+}
+
 interface RouterParams {
   repo: string;
   branch: string;
