@@ -213,17 +213,19 @@ To get started developing for Music Markdown, do the standard stuff:
 
    ```bash
    cd music-markdown
-   npm install
+   pnpm install
    ```
 
 1. Start the dev server:
 
    ```bash
-   npm start
+   pnpm dev
    ```
 
 ### Recommended Plugins for Visual Studio Code
 
 - ESLint
-- Jest
 - Prettier - Code formatter
+- Svelte for VS Code
+- Tailwind CSS IntelliSense
+- Vitest
