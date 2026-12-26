@@ -48,6 +48,17 @@ export function renderSong(
   }
 }
 
+/** The video a song's header gives, or undefined if there isn't one. */
+export function getYouTubeId(source: string): string | undefined {
+  const md = new MarkdownIt().use(MarkdownItMusic) as MusicMarkdownIt;
+  try {
+    md.parse(source, {});
+  } catch {
+    // The header is read before anything that can fail, which renderSong reports.
+  }
+  return md.meta?.youTubeId?.toString();
+}
+
 // Songs come from any GitHub repository, so their HTML can't be trusted.
 function sanitize(html: string): string {
   return purifier.sanitize(html, {

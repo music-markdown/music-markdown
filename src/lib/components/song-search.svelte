@@ -12,10 +12,15 @@
   const commands = getCommands();
 
   let paths = $state.raw<string[]>([]);
+  let request = $derived(fetchSongPaths(repo, branch, gitHubToken.value));
+
+  export function refresh() {
+    request = fetchSongPaths(repo, branch, gitHubToken.value);
+  }
 
   $effect(() => {
     let current = true;
-    fetchSongPaths(repo, branch, gitHubToken.value).then(
+    request.then(
       (found) => current && (paths = found),
       (error) => console.error("Songs can't be searched:", error),
     );
@@ -31,6 +36,8 @@
           name: path.split("/").at(-1)?.replace(/\.md$/i, ""),
           description: path,
           icon: Music,
+          // Until something is typed, a long list would bury the commands.
+          enabled: () => commands.query !== "",
           callback: () => goto(songAddress(repo, branch, path)),
         }),
     ),

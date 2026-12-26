@@ -1,6 +1,11 @@
 <script lang="ts">
   import { theme, THEME_LABELS, THEMES } from "#lib/settings.svelte.js";
-  import { DEFAULTS, type SongPrefs } from "#lib/song-prefs.svelte.js";
+  import {
+    COLUMNS,
+    DEFAULTS,
+    ZOOM,
+    type SongPrefs,
+  } from "#lib/song-prefs.svelte.js";
   import { Minus, Plus, RotateCcw } from "@lucide/svelte";
   import { Button, ButtonGroup, Slider, ToggleButton } from "kosui";
 
@@ -10,8 +15,6 @@
   }
 
   let { prefs, onChange }: Props = $props();
-
-  const COLUMNS = [1, 2, 3, 4, 5, 6, 7, 8];
 
   // Each step doubles the size, so halving and doubling are as far apart.
   const ZOOM_MARKS = [-2, -1, 0, 1, 2].map((value) => ({
@@ -82,8 +85,8 @@
       bind:value={
         () => Math.log2(prefs.zoom), (value) => onChange({ zoom: 2 ** value })
       }
-      min={-2}
-      max={2}
+      min={Math.log2(ZOOM.min)}
+      max={Math.log2(ZOOM.max)}
       step={0.01}
       marks={ZOOM_MARKS}
       format={(value) => percent(2 ** value)}

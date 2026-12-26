@@ -42,13 +42,9 @@ To use Music Markdown, you will need:
 
 #### Adding a Repository
 
-1. Go to [Music Markdown](https://music-markdown.github.io).
-1. Click on the **+** button at the bottom right.
-1. In the **Add Repository** dialog box, fill in the:
-   - Repository Owner - typically, your user name.
-     - E.g. `music-markdown`
-   - Repository Name - this is the name of the repository you created in the previous section.
-     - E.g. `almost-in-time`
+1. Go to [Music Markdown](https://musicmd.app).
+1. Click **Add a repository** at the bottom right.
+1. Paste the repository's address on GitHub, or type its owner and name. For example, `music-markdown/almost-in-time`.
 1. Click **Add**.
 
 Note: You can use our `music-markdown/almost-in-time` to try out the web app, but be aware that you will not be able to add or edit files in this repository.
@@ -59,27 +55,20 @@ Currently, Music Markdown uses GitHub tokens to gain access to write to GitHub r
 
 **Warning: GitHub tokens are very sensitive. If someone gains access to your GitHub token, they will gain write access to any repository that you have access to. Furthermore, Music Markdown stores the token in plain text in your browser's local storage. Please be cautious if you decide to use this feature.**
 
-1. Go to GitHub [Personal access tokens](https://github.com/settings/tokens).
-1. Click **Generate new token**.
-1. Under **Note**, type a name for the token, for example, `Music Markdown`.
-1. Under **scopes** grant **repo** permissions.
+1. Go to [Music Markdown](https://musicmd.app).
+1. Click **⋮** in the top right, then **GitHub token**.
+1. Click **Create one on GitHub**.
 1. Scroll to the bottom and click **Generate token**.
-1. Copy the token to the clipboard.
-1. Go to [Music Markdown](https://music-markdown.github.io).
-1. Click the **Settings gear** in the top right.
-1. Click **Set GitHub Token** in the menu.
-1. Paste the token.
-1. Click **Save**.
+1. Copy the token, paste it into Music Markdown, and click **Save**.
 
 ### Composing Music Markdown
 
 #### Creating a new File
 
-1. Go to [Music Markdown](https://music-markdown.github.io).
+1. Go to [Music Markdown](https://musicmd.app).
 1. Click the repository you configured in the Setup section.
-1. Click the **master** branch.
-1. Click the **+** button at the bottom right.
-1. In the **Create New Music Markdown File** dialog, type a name for the new file.
+1. Click **New song** at the bottom right.
+1. Type a name for the song.
 1. Click **Create**.
 
 This will create a new Music Markdown file and take you to the editor.

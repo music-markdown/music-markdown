@@ -1,4 +1,8 @@
-import { installTooltipHandlers, renderSong } from "./song-html.js";
+import {
+  getYouTubeId,
+  installTooltipHandlers,
+  renderSong,
+} from "./song-html.js";
 
 function render(source: string) {
   const { html, error } = renderSong(source, {
@@ -73,6 +77,20 @@ describe("renderSong", () => {
 
   it("keeps the renderer's styles", () => {
     expect(render("# Song").root.querySelectorAll("style")).toHaveLength(2);
+  });
+});
+
+describe("getYouTubeId", () => {
+  it.each([
+    ["1ClCpfeIELw", "c1: C\nl1: x"],
+    ["12345678901", "c1: C\nl1: x"],
+    ["1ClCpfeIELw", "c1: nonsense\nl1: x"],
+  ])("finds %s above %j", (id, song) => {
+    expect(getYouTubeId(`---\nyouTubeId: ${id}\n---\n\n${song}`)).toEqual(id);
+  });
+
+  it.each(["# Song", "---\n---\n\n# Song"])("finds none in %j", (source) => {
+    expect(getYouTubeId(source)).toBeUndefined();
   });
 });
 

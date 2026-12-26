@@ -31,6 +31,20 @@
         }
       }
     </script>
+    <script>
+      if (location.hostname === "musicmd.app") {
+        const script = document.createElement("script");
+        script.async = true;
+        script.src = "https://www.googletagmanager.com/gtag/js?id=G-Z1SBZF6YGE";
+        document.head.append(script);
+        window.dataLayer = [];
+        window.gtag = function () {
+          dataLayer.push(arguments);
+        };
+        gtag("js", new Date());
+        gtag("config", "G-Z1SBZF6YGE");
+      }
+    </script>
     %sveltekit.head%
   </head>
   <body data-sveltekit-preload-data="hover">

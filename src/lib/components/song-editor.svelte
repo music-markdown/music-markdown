@@ -1,5 +1,7 @@
 <script lang="ts">
+  import { goto } from "$app/navigation";
   import { songAddress } from "#lib/addresses.js";
+  import { getCommands } from "#lib/commands.svelte.js";
   import asciiTabConvert from "#lib/asciitab.js";
   import {
     ConflictError,
@@ -11,8 +13,16 @@
   import { SongDraft } from "#lib/song-draft.svelte.js";
   import { songPrefs } from "#lib/song-prefs.svelte.js";
   import { getPageTitle, getSongTitle } from "#lib/song-title.js";
-  import { ArrowLeft, RotateCcw, WandSparkles } from "@lucide/svelte";
-  import { Alert, Button, getToasts, Textarea, TopAppBar } from "kosui";
+  import { ArrowLeft, RotateCcw, Save, WandSparkles } from "@lucide/svelte";
+  import {
+    Action,
+    Alert,
+    Button,
+    getToasts,
+    Shortcut,
+    Textarea,
+    TopAppBar,
+  } from "kosui";
   import { untrack } from "svelte";
   import Song from "./song.svelte";
 
@@ -26,7 +36,9 @@
   const { repo, branch, path, published }: Props = $props();
 
   const PREVIEW_DELAY = 250;
+  const CONVERT = "Convert from plain chords and lyrics";
 
+  const commands = getCommands();
   const toasts = getToasts();
   const song = $derived(`${repo}/${branch}/${path}`);
   const draft = untrack(() => new SongDraft(song, published));
@@ -46,6 +58,50 @@
     return () => clearTimeout(timer);
   });
 
+  commands.offer(() => [
+    new Action({
+      id: "editor.save",
+      category: "Song",
+      name: "Save",
+      icon: Save,
+      shortcut: new Shortcut({ key: "s", mod: true }),
+      // Never disabled, which would leave the shortcut to the browser.
+      callback: () => {
+        if (draft.changed && !saving) save();
+      },
+    }),
+    new Action({
+      id: "editor.convert",
+      category: "Song",
+      name: CONVERT,
+      icon: WandSparkles,
+      callback: convert,
+    }),
+    new Action({
+      id: "editor.discard",
+      category: "Song",
+      name: "Discard changes",
+      icon: RotateCcw,
+      enabled: () => draft.changed,
+      callback: discard,
+    }),
+    new Action({
+      id: "editor.back",
+      category: "Song",
+      name: "Back to song",
+      icon: ArrowLeft,
+      callback: () => goto(songAddress(repo, branch, path)),
+    }),
+  ]);
+
+  function convert() {
+    replaceWith(asciiTabConvert(draft.markdown), "Converted the song");
+  }
+
+  function discard() {
+    replaceWith(draft.published.markdown, "Discarded your changes");
+  }
+
   async function replaceWith(markdown: string, message: string) {
     const before = draft.markdown;
     draft.markdown = markdown;
@@ -53,6 +109,7 @@
   }
 
   async function save() {
+    if (!gitHubToken.value) return commands.registry.call("token");
     const { markdown } = draft;
     saving = true;
     try {
@@ -101,10 +158,9 @@
       <Button
         icon={WandSparkles}
         variant="plain"
-        tooltip="Convert from plain chords and lyrics"
-        aria-label="Convert from plain chords and lyrics"
-        onclick={() =>
-          replaceWith(asciiTabConvert(draft.markdown), "Converted the song")}
+        tooltip={CONVERT}
+        aria-label={CONVERT}
+        onclick={convert}
       />
       <Button
         icon={RotateCcw}
@@ -112,8 +168,7 @@
         tooltip="Discard changes"
         aria-label="Discard changes"
         disabled={!draft.changed}
-        onclick={() =>
-          replaceWith(draft.published.markdown, "Discarded your changes")}
+        onclick={discard}
       />
       <Button
         variant="filled"

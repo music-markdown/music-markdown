@@ -1,23 +1,38 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
   import { folderAddress } from "#lib/addresses.js";
+  import { getCommands } from "#lib/commands.svelte.js";
+  import AppMenu from "#lib/components/app-menu.svelte";
   import { fetchDefaultBranch } from "#lib/github.js";
   import { parseRepo, repos } from "#lib/repos.svelte.js";
   import { gitHubToken } from "#lib/settings.svelte.js";
   import { APP_TITLE } from "#lib/song-title.js";
   import { BookMarked, Plus, Trash2 } from "@lucide/svelte";
   import {
+    Action,
     Button,
     Fab,
     getDialogs,
     getToasts,
     List,
     ListItem,
+    Shortcut,
     TopAppBar,
   } from "kosui";
 
   const dialogs = getDialogs();
   const toasts = getToasts();
+
+  getCommands().offer(() => [
+    new Action({
+      id: "repo.add",
+      category: "App",
+      name: "Add a repository",
+      icon: Plus,
+      shortcut: new Shortcut({ key: "n" }),
+      callback: () => add(),
+    }),
+  ]);
 
   // Links to earlier versions of the app have the path after a "#".
   if (location.hash.startsWith("#/")) {
@@ -64,6 +79,7 @@
     <img src="/logo.svg" alt="" class="h-12 p-2 dark:brightness-200" />
   {/snippet}
   Music Markdown
+  {#snippet trailing()}<AppMenu />{/snippet}
 </TopAppBar>
 
 <main class="mx-auto min-h-[calc(100dvh-4rem)] max-w-3xl p-4 pb-24">
