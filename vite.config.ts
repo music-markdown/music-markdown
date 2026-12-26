@@ -12,6 +12,7 @@ export default defineConfig({
       compilerOptions: { runes: true },
       adapter: adapter({ fallback: "index.html" }),
       paths: { relative: false },
+      serviceWorker: { register: false },
     }),
   ],
   test: {
