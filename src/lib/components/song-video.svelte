@@ -38,6 +38,6 @@
       youTubeId,
     )}?autoplay=1"
     allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
-    class="fixed right-2 bottom-2 z-10 aspect-video w-80 rounded-lg shadow-elevation-3"
+    class="visible fixed right-2 bottom-2 z-10 aspect-video w-80 rounded-lg shadow-elevation-3"
   ></iframe>
 {/if}

@@ -14,17 +14,10 @@
   import { songPrefs } from "#lib/song-prefs.svelte.js";
   import { getPageTitle, getSongTitle } from "#lib/song-title.js";
   import { ArrowLeft, RotateCcw, Save, WandSparkles } from "@lucide/svelte";
-  import {
-    Action,
-    Alert,
-    Button,
-    getToasts,
-    Shortcut,
-    Textarea,
-    TopAppBar,
-  } from "kosui";
+  import { Action, Alert, Button, getToasts, Shortcut, Textarea } from "kosui";
   import { untrack } from "svelte";
   import Song from "./song.svelte";
+  import Toolbar from "./toolbar.svelte";
 
   type Props = {
     repo: string;
@@ -143,7 +136,7 @@
 </svelte:head>
 
 <div class="flex h-dvh flex-col">
-  <TopAppBar>
+  <Toolbar {title}>
     {#snippet leading()}
       <Button
         href={songAddress(repo, branch, path)}
@@ -153,7 +146,6 @@
         aria-label="Back to song"
       />
     {/snippet}
-    {title}
     {#snippet trailing()}
       <Button
         icon={WandSparkles}
@@ -178,7 +170,7 @@
         Save
       </Button>
     {/snippet}
-  </TopAppBar>
+  </Toolbar>
 
   {#if draft.outdated}
     <Alert color="error" class="m-2">

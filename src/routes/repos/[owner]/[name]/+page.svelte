@@ -1,17 +1,11 @@
 <script lang="ts">
   import { folderAddress } from "#lib/addresses.js";
+  import Toolbar from "#lib/components/toolbar.svelte";
   import { fetchBranches } from "#lib/github.js";
   import { gitHubToken } from "#lib/settings.svelte.js";
   import { getPageTitle } from "#lib/song-title.js";
   import { ArrowLeft, GitBranch } from "@lucide/svelte";
-  import {
-    Alert,
-    Button,
-    LinearProgress,
-    List,
-    ListItem,
-    TopAppBar,
-  } from "kosui";
+  import { Alert, Button, LinearProgress, List, ListItem } from "kosui";
   import type { PageProps } from "./$types.js";
 
   const { params }: PageProps = $props();
@@ -24,7 +18,7 @@
   <title>{getPageTitle(repo)}</title>
 </svelte:head>
 
-<TopAppBar>
+<Toolbar title={repo}>
   {#snippet leading()}
     <Button
       href="/"
@@ -34,8 +28,7 @@
       aria-label="Home"
     />
   {/snippet}
-  {repo}
-</TopAppBar>
+</Toolbar>
 
 <main class="mx-auto max-w-3xl p-4">
   {#await branches}

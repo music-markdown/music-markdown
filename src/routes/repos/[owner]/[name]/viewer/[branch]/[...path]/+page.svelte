@@ -1,3 +1,8 @@
+<script module lang="ts">
+  // Kept from song to song, so a set plays on without them.
+  const controls = $state({ shown: true });
+</script>
+
 <script lang="ts">
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
@@ -9,6 +14,7 @@
   import SongVideo from "#lib/components/song-video.svelte";
   import Song from "#lib/components/song.svelte";
   import { folderAddress, parentOf } from "#lib/addresses.js";
+  import Toolbar from "#lib/components/toolbar.svelte";
   import { fetchSong } from "#lib/github.js";
   import { gitHubToken } from "#lib/settings.svelte.js";
   import {
@@ -18,7 +24,7 @@
   } from "#lib/song-prefs.svelte.js";
   import { getYouTubeId } from "#lib/song-html.js";
   import { getPageTitle, getSongTitle } from "#lib/song-title.js";
-  import { ArrowLeft, SlidersHorizontal } from "@lucide/svelte";
+  import { ArrowLeft, PanelTop, SlidersHorizontal } from "@lucide/svelte";
   import {
     Action,
     Alert,
@@ -26,8 +32,8 @@
     LinearProgress,
     Sheet,
     Shortcut,
-    TopAppBar,
   } from "kosui";
+  import { flushSync } from "svelte";
   import type { PageProps } from "./$types.js";
 
   const { params }: PageProps = $props();
@@ -41,6 +47,7 @@
   let title = $state<string>();
   let youTubeId = $state<string>();
   let settingsOpen = $state(false);
+  let main: HTMLElement;
 
   $effect(() => {
     title = undefined;
@@ -66,7 +73,29 @@
       shortcut: new Shortcut({ key: "m" }),
       callback: () => (settingsOpen = true),
     }),
+    new Action({
+      id: "song.controls",
+      category: "Song",
+      name: "Show or hide the controls",
+      icon: PanelTop,
+      shortcut: new Shortcut({ key: "h" }),
+      callback: toggleControls,
+    }),
   ]);
+
+  // Partway through a song, the words stay where they are.
+  function toggleControls() {
+    const { top } = main.getBoundingClientRect();
+    controls.shown = !controls.shown;
+    flushSync();
+    if (scrollY > 0) scrollBy(0, main.getBoundingClientRect().top - top);
+  }
+
+  // Tapping a chord shows its diagram, and dragging can select words.
+  function tap({ target }: MouseEvent) {
+    const used = (target as Element).closest("a, button, .chord, .tooltip");
+    if (!used && getSelection()?.isCollapsed) toggleControls();
+  }
 
   // The address decides the key, so a shared link opens in the same one. A song
   // opened without a key gets the one last used here.
@@ -108,7 +137,7 @@
   <title>{getPageTitle(title)}</title>
 </svelte:head>
 
-<TopAppBar>
+<Toolbar {title} shown={controls.shown}>
   {#snippet leading()}
     <Button
       href={folderAddress(repo, params.branch, parentOf(params.path))}
@@ -118,7 +147,6 @@
       aria-label="Back to song list"
     />
   {/snippet}
-  {title ?? ""}
   {#snippet trailing()}
     <SongSearch {repo} branch={params.branch} />
     {#if youTubeId}
@@ -133,7 +161,7 @@
     />
     <AppMenu />
   {/snippet}
-</TopAppBar>
+</Toolbar>
 
 <SongCommands
   {repo}
@@ -154,7 +182,17 @@
 </Sheet>
 
 <!-- With a video, leaves room to scroll the end of the song clear of it -->
-<main class={["p-2", youTubeId && "pb-52"]}>
+<!-- "h" does the same from the keyboard -->
+<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+<main
+  bind:this={main}
+  class={[
+    "p-2 [overflow-anchor:none]",
+    controls.shown ? "min-h-[calc(100dvh-3.5rem)]" : "min-h-dvh",
+    youTubeId && "pb-52",
+  ]}
+  onclick={tap}
+>
   {#await source}
     <LinearProgress aria-label="Loading" />
   {:then { markdown }}
