@@ -6,6 +6,9 @@ import { FC, useEffect, useRef, useState } from "react";
 import { useSnackbar } from "../../context/SnackbarProvider";
 import { useYouTubeId } from "../../context/YouTubeIdProvider";
 import { useContainerDimensions } from "../../lib/hooks";
+import { installTooltipHandlers, sanitizeSongHtml } from "../../lib/songHtml";
+
+installTooltipHandlers();
 
 const COLUMN_GAP = 20;
 
@@ -52,11 +55,11 @@ const MusicMarkdownRender: FC<MusicMarkdownRenderProps> = ({
     md.setMaxWidth((width - COLUMN_GAP * (columns - 1)) / columns);
 
     try {
-      setHtml(md.render(source));
+      setHtml(sanitizeSongHtml(md.render(source)));
       setYouTubeId(md.meta.youTubeId);
     } catch (err: any) {
       console.log(err);
-      setHtml(`<pre>${source}</pre>`);
+      setHtml(sanitizeSongHtml(`<pre>${source}</pre>`));
       errorSnackbar(err.message);
     }
   }, [
@@ -69,14 +72,6 @@ const MusicMarkdownRender: FC<MusicMarkdownRenderProps> = ({
     errorSnackbar,
   ]);
 
-  // TODO: Replace this hack with an iframe.
-  var script = /<script>([.\s\S]*)<\/script>/gm.exec(html);
-  if (script) {
-    // eslint-disable-next-line no-eval
-    window.eval(script[1]);
-  }
-
-  /* TODO: Replace this hack with an iframe. */
   return (
     <div
       className={`mmd-${theme.palette.mode}`}
