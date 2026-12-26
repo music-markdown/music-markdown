@@ -1,10 +1,13 @@
-import { Paper, Popper, Stack } from "@mui/material";
+import KeyboardIcon from "@mui/icons-material/Keyboard";
+import { Button, Paper, Popper, Stack } from "@mui/material";
 import { Box } from "@mui/system";
 import { useState } from "react";
 import { Route } from "react-router";
 import { REPO_REGEX } from "../../lib/constants";
+import { useIsViewer, useKeyboardShortcuts } from "../../lib/shortcuts";
 import ColumnCountMenuItem from "./ColumnCountMenuItem";
 import GithubTokenMenuItem from "./GithubTokenMenuItem";
+import KeyboardShortcutsDialog from "./KeyboardShortcutsDialog";
 import QrCodeDialog from "./QrCodeDialog";
 import SongActionsMenuItem from "./SongActionsMenuItem";
 import ThemeMenuItem from "./ThemeMenuItem";
@@ -19,6 +22,23 @@ interface MoreMenuProps {
 
 export default function MoreMenu({ open, close, anchorEl }: MoreMenuProps) {
   const [qrCodeDialogOpen, setQrCodeDialogOpen] = useState(false);
+  const [shortcutsDialogOpen, setShortcutsDialogOpen] = useState(false);
+
+  const openShortcutsDialog = () => {
+    close();
+    setShortcutsDialogOpen(true);
+  };
+
+  useKeyboardShortcuts(
+    {
+      "?": openShortcutsDialog,
+      s: () => {
+        close();
+        setQrCodeDialogOpen(true);
+      },
+    },
+    useIsViewer(),
+  );
 
   return (
     <>
@@ -46,6 +66,15 @@ export default function MoreMenu({ open, close, anchorEl }: MoreMenuProps) {
               />
               <ThemeMenuItem />
               <GithubTokenMenuItem />
+              <Route path={`${REPO_REGEX}/viewer/:branch/:path+`}>
+                <Button
+                  variant="outlined"
+                  startIcon={<KeyboardIcon />}
+                  onClick={openShortcutsDialog}
+                >
+                  Keyboard shortcuts (?)
+                </Button>
+              </Route>
             </Stack>
           </Box>
         </Paper>
@@ -53,6 +82,10 @@ export default function MoreMenu({ open, close, anchorEl }: MoreMenuProps) {
       <QrCodeDialog
         open={qrCodeDialogOpen}
         close={() => setQrCodeDialogOpen(false)}
+      />
+      <KeyboardShortcutsDialog
+        open={shortcutsDialogOpen}
+        close={() => setShortcutsDialogOpen(false)}
       />
     </>
   );
