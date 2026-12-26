@@ -1,12 +1,14 @@
 import styled from "@emotion/styled";
 import LinearProgress from "@mui/material/LinearProgress";
+import { useMemo } from "react";
 import { useFileContent } from "../../context/GitHubApiProvider";
 import {
   useColumns,
   useTranspose,
   useZoom,
 } from "../../context/SongPrefsProvider";
-import { useRouteParams } from "../../lib/hooks";
+import { useDocumentTitle, useRouteParams } from "../../lib/hooks";
+import { getPageTitle, getSongTitle } from "../../lib/songTitle";
 import Render from "./Render";
 
 const DivRoot = styled("div")({
@@ -20,6 +22,11 @@ export default function View() {
   const { columns } = useColumns();
   const { transpose } = useTranspose();
   const { zoom } = useZoom();
+  const pageTitle = useMemo(
+    () => getPageTitle(content ? getSongTitle(content) : undefined),
+    [content],
+  );
+  useDocumentTitle(pageTitle);
 
   if (loading) {
     return <LinearProgress />;
