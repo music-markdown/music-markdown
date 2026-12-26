@@ -69,7 +69,6 @@ export async function saveSong(
   { markdown, sha }: { markdown: string; sha?: string },
   gitHubToken: string,
 ): Promise<string> {
-  if (!gitHubToken) throw new Error("Saving to GitHub needs a token.");
   const response = await gitHubApiFetch(
     `/repos/${repo}/contents/${encodePath(path)}`,
     {

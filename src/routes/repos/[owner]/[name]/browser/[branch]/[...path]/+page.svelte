@@ -7,12 +7,21 @@
     repoAddress,
     songAddress,
   } from "#lib/addresses.js";
+  import { getCommands } from "#lib/commands.svelte.js";
+  import AppMenu from "#lib/components/app-menu.svelte";
   import SongSearch from "#lib/components/song-search.svelte";
   import { fetchFolder, saveSong } from "#lib/github.js";
   import { gitHubToken } from "#lib/settings.svelte.js";
   import { getPageTitle } from "#lib/song-title.js";
-  import { ArrowLeft, FileMusic, Folder, Plus } from "@lucide/svelte";
   import {
+    ArrowLeft,
+    FileMusic,
+    Folder,
+    Plus,
+    RefreshCw,
+  } from "@lucide/svelte";
+  import {
+    Action,
     Alert,
     Breadcrumbs,
     Button,
@@ -21,19 +30,23 @@
     LinearProgress,
     List,
     ListItem,
+    Shortcut,
     TopAppBar,
   } from "kosui";
   import type { PageProps } from "./$types.js";
 
   const { params }: PageProps = $props();
 
+  const commands = getCommands();
   const dialogs = getDialogs();
 
   const repo = $derived(`${params.owner}/${params.name}`);
   const branch = $derived(params.branch);
-  const items = $derived(
+  let items = $derived(
     fetchFolder(repo, branch, params.path, gitHubToken.value),
   );
+
+  let search: SongSearch;
 
   const folders = $derived(params.path ? params.path.split("/") : []);
   const title = $derived(folders.at(-1) ?? params.name);
@@ -47,7 +60,32 @@
     })),
   ]);
 
+  commands.offer(() => [
+    new Action({
+      id: "songs.new",
+      category: "Songs",
+      name: "New song",
+      icon: Plus,
+      shortcut: new Shortcut({ key: "n" }),
+      callback: () => create(),
+    }),
+    new Action({
+      id: "songs.refresh",
+      category: "Songs",
+      name: "Refresh",
+      icon: RefreshCw,
+      shortcut: new Shortcut({ key: "r" }),
+      callback: refresh,
+    }),
+  ]);
+
+  function refresh() {
+    items = fetchFolder(repo, branch, params.path, gitHubToken.value);
+    search.refresh();
+  }
+
   async function create(value = "", problem = "") {
+    if (!gitHubToken.value) return commands.registry.call("token");
     const text = await dialogs.prompt({
       title: "New song",
       message: problem || `Name the song. It will be added to ${title}.`,
@@ -96,7 +134,8 @@
   {/snippet}
   {title}
   {#snippet trailing()}
-    <SongSearch {repo} {branch} />
+    <SongSearch bind:this={search} {repo} {branch} />
+    <AppMenu />
   {/snippet}
 </TopAppBar>
 

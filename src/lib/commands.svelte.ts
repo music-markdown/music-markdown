@@ -5,6 +5,7 @@ import { createContext } from "svelte";
 export class Commands {
   readonly registry = new Registry();
   searching = $state(false);
+  query = $state("");
 
   /** Offers the actions while the calling component is mounted. */
   offer(actions: () => Action[]) {
