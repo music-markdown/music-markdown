@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>MusicMD</title>
+    <meta name="description" content="Music Markdown Web App" />
+    <link rel="icon" href="%sveltekit.assets%/favicon.ico" sizes="48x48" />
+    <link
+      rel="icon"
+      href="%sveltekit.assets%/logo.svg"
+      sizes="any"
+      type="image/svg+xml"
+    />
+    <link
+      rel="apple-touch-icon"
+      href="%sveltekit.assets%/apple-touch-icon-180x180.png"
+    />
+    <style>
+      @layer properties, base, theme, svelte, components, utilities;
+    </style>
+    <script>
+      {
+        const theme = localStorage.getItem("themeName") ?? '"system"';
+        const systemDark = matchMedia("(prefers-color-scheme: dark)").matches;
+        if (theme === '"dark"' || (theme === '"system"' && systemDark)) {
+          document.documentElement.classList.add("dark");
+        }
+      }
+    </script>
+    %sveltekit.head%
+  </head>
+  <body data-sveltekit-preload-data="hover">
+    <div>%sveltekit.body%</div>
+  </body>
+</html>

@@ -1,54 +1,22 @@
-/// <reference types="vitest" />
-import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
-import { VitePWA } from "vite-plugin-pwa";
-import svgr from "vite-plugin-svgr";
+import adapter from "@sveltejs/adapter-static";
+import { sveltekit } from "@sveltejs/kit/vite";
+import { vitePreprocess } from "@sveltejs/vite-plugin-svelte";
+import tailwindcss from "@tailwindcss/vite";
+import { defineConfig } from "vitest/config";
 
-// https://vitejs.dev/config/
 export default defineConfig({
-  base: "/",
   plugins: [
-    react(),
-    svgr(),
-    VitePWA({
-      registerType: "autoUpdate",
-      workbox: {
-        globPatterns: ["**/*.{js,css,html,ico,png,svg}"],
-      },
-      manifest: {
-        name: "Music Markdown",
-        short_name: "MusicMD",
-        description: "Music Markdown Web App",
-        theme_color: "#ffffff",
-        icons: [
-          {
-            src: "pwa-64x64.png",
-            sizes: "64x64",
-            type: "image/png",
-          },
-          {
-            src: "pwa-192x192.png",
-            sizes: "192x192",
-            type: "image/png",
-          },
-          {
-            src: "pwa-512x512.png",
-            sizes: "512x512",
-            type: "image/png",
-          },
-          {
-            src: "maskable-icon-512x512.png",
-            sizes: "512x512",
-            type: "image/png",
-            purpose: "maskable",
-          },
-        ],
-      },
+    tailwindcss(),
+    sveltekit({
+      preprocess: [vitePreprocess()],
+      compilerOptions: { runes: true },
+      adapter: adapter({ fallback: "index.html" }),
+      paths: { relative: false },
     }),
   ],
   test: {
     globals: true,
     environment: "jsdom",
-    setupFiles: "./src/setupTests.ts",
+    include: ["src/**/*.test.ts"],
   },
 });

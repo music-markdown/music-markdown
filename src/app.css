@@ -1,0 +1,22 @@
+@import "tailwindcss";
+@import "kosui/theme.css";
+
+/* markdown-it-music styles the whole page, so this outranks its body rules. */
+html body {
+  background-color: var(--md-sys-color-surface);
+  color: var(--md-sys-color-on-surface);
+  font-family: var(--font-sans);
+}
+
+/* Songs keep the browser's own headings, lists and spacing, which Tailwind
+   resets. markdown-it-music's styles aren't in a layer, so they still win. */
+@layer components {
+  .song :where(:not(svg, svg *)) {
+    all: revert;
+  }
+
+  .song svg {
+    display: revert;
+    vertical-align: revert;
+  }
+}
