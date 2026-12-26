@@ -1,0 +1,26 @@
+export function repoAddress(repo: string) {
+  return `/repos/${repo}`;
+}
+
+export function folderAddress(repo: string, branch: string, path = "") {
+  return address(repo, "browser", branch, path);
+}
+
+export function songAddress(repo: string, branch: string, path: string) {
+  return address(repo, "viewer", branch, path);
+}
+
+/** The folder holding a file or folder, which is "" at the top. */
+export function parentOf(path: string) {
+  return path.split("/").slice(0, -1).join("/");
+}
+
+/** Escapes a path's names but not the slashes between them. */
+export function encodePath(path: string) {
+  return path.split("/").map(encodeURIComponent).join("/");
+}
+
+function address(repo: string, view: string, branch: string, path: string) {
+  const parts = [repoAddress(repo), view, encodeURIComponent(branch)];
+  return [...parts, ...(path ? [encodePath(path)] : [])].join("/");
+}

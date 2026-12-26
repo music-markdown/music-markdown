@@ -1,8 +1,10 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
+  import SongSearch from "#lib/components/song-search.svelte";
   import SongSettings from "#lib/components/song-settings.svelte";
   import Song from "#lib/components/song.svelte";
+  import { folderAddress, parentOf } from "#lib/addresses.js";
   import { fetchSong } from "#lib/github.js";
   import { gitHubToken } from "#lib/settings.svelte.js";
   import {
@@ -11,7 +13,7 @@
     type SongPrefs,
   } from "#lib/song-prefs.svelte.js";
   import { getPageTitle, getSongTitle } from "#lib/song-title.js";
-  import { SlidersHorizontal } from "@lucide/svelte";
+  import { ArrowLeft, SlidersHorizontal } from "@lucide/svelte";
   import { Alert, Button, LinearProgress, Sheet, TopAppBar } from "kosui";
   import type { PageProps } from "./$types.js";
 
@@ -65,8 +67,6 @@
   }
 
   function linkTo(transpose: number) {
-    // resolve() leaves "?" and "#" in a song's name unescaped.
-    // eslint-disable-next-line svelte/no-navigation-without-resolve
     goto(`${page.url.pathname}?transpose=${transpose}`, {
       replace: true,
       reset: false,
@@ -80,10 +80,17 @@
 
 <TopAppBar>
   {#snippet leading()}
-    <img src="/logo.svg" alt="" class="h-12 p-2 dark:brightness-200" />
+    <Button
+      href={folderAddress(repo, params.branch, parentOf(params.path))}
+      icon={ArrowLeft}
+      variant="plain"
+      tooltip="Back to song list"
+      aria-label="Back to song list"
+    />
   {/snippet}
   {title ?? ""}
   {#snippet trailing()}
+    <SongSearch {repo} branch={params.branch} />
     <Button
       icon={SlidersHorizontal}
       variant="plain"

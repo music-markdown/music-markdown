@@ -1,0 +1,102 @@
+<script lang="ts">
+  import { goto } from "$app/navigation";
+  import { folderAddress } from "#lib/addresses.js";
+  import { fetchDefaultBranch } from "#lib/github.js";
+  import { parseRepo, repos } from "#lib/repos.svelte.js";
+  import { gitHubToken } from "#lib/settings.svelte.js";
+  import { APP_TITLE } from "#lib/song-title.js";
+  import { BookMarked, Plus, Trash2 } from "@lucide/svelte";
+  import {
+    Button,
+    Fab,
+    getDialogs,
+    getToasts,
+    List,
+    ListItem,
+    TopAppBar,
+  } from "kosui";
+
+  const dialogs = getDialogs();
+  const toasts = getToasts();
+
+  // Links to earlier versions of the app have the path after a "#".
+  if (location.hash.startsWith("#/")) {
+    goto(location.hash.slice(1), { replace: true });
+  }
+
+  async function add(value = "", problem = "") {
+    const text = await dialogs.prompt({
+      title: "Add a repository",
+      message:
+        problem || "Paste its address on GitHub, or type its owner and name.",
+      input: { value, placeholder: "owner/name" },
+      acceptText: "Add",
+    });
+    if (text === undefined) return;
+    const repo = parseRepo(text);
+    if (!repo) return add(text, "That isn't a GitHub repository.");
+    if (repos.value.includes(repo)) return;
+    try {
+      await fetchDefaultBranch(repo, gitHubToken.value);
+    } catch (error) {
+      return add(text, (error as Error).message);
+    }
+    repos.value = [...repos.value, repo];
+  }
+
+  async function remove(repo: string) {
+    const before = repos.value;
+    repos.value = before.filter((other) => other !== repo);
+    const undo = await toasts.show({
+      message: `Removed ${repo} from this list`,
+      action: "Undo",
+    });
+    if (undo) repos.value = before;
+  }
+</script>
+
+<svelte:head>
+  <title>{APP_TITLE}</title>
+</svelte:head>
+
+<TopAppBar>
+  {#snippet leading()}
+    <img src="/logo.svg" alt="" class="h-12 p-2 dark:brightness-200" />
+  {/snippet}
+  Music Markdown
+</TopAppBar>
+
+<main class="mx-auto min-h-[calc(100dvh-4rem)] max-w-3xl p-4 pb-24">
+  <List>
+    {#each repos.value as repo (repo)}
+      {#snippet leading()}<BookMarked size={24} />{/snippet}
+      {#snippet trailing()}
+        <Button
+          icon={Trash2}
+          variant="plain"
+          tooltip="Remove from this list"
+          aria-label="Remove {repo} from this list"
+          onclick={() => remove(repo)}
+        />
+      {/snippet}
+      {#await fetchDefaultBranch(repo, gitHubToken.value)}
+        <ListItem {leading} {trailing}>{repo}</ListItem>
+      {:then branch}
+        <ListItem href={folderAddress(repo, branch)} {leading} {trailing}>
+          {repo}
+        </ListItem>
+      {:catch error}
+        <ListItem {leading} {trailing} supporting={error.message}>
+          {repo}
+        </ListItem>
+      {/await}
+    {:else}
+      <li class="p-4 text-m3-on-surface-variant">
+        Add a GitHub repository of songs to begin.
+      </li>
+    {/each}
+  </List>
+</main>
+<Fab icon={Plus} class="top-auto bottom-4 mr-4 ml-auto" onclick={() => add()}>
+  Add a repository
+</Fab>

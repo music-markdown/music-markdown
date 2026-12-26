@@ -1,4 +1,5 @@
 import { Base64 } from "js-base64";
+import { encodePath } from "./addresses.js";
 
 const GITHUB_API_URL = "https://api.github.com";
 
@@ -27,38 +28,12 @@ export async function putContents(
     body.sha = sha;
   }
 
-  return gitHubApiFetch(`/repos/${repo}/contents/${path}`, {
+  return gitHubApiFetch(`/repos/${repo}/contents/${encodePath(path)}`, {
     method: "PUT",
     mode: "cors",
     body: JSON.stringify(body),
     gitHubToken,
   });
-}
-
-export interface RepoMetadata {
-  full_name: string;
-  default_branch: string;
-}
-
-/**
- * Returns the list of repo names and corresponding GitHub metadata.
- */
-export async function getRepoMetadata(
-  repos: string[],
-  { gitHubToken }: Options,
-): Promise<RepoMetadata[]> {
-  return Promise.all(
-    repos.map(async (repo) =>
-      (await gitHubApiFetch(`/repos/${repo}`, { gitHubToken })).json(),
-    ),
-  );
-}
-
-export async function verifyRepoExists(repo: string, { gitHubToken }: Options) {
-  const response = await gitHubApiFetch(`/repos/${repo}`, { gitHubToken });
-  if (response.status === 404) {
-    throw new Error(`"${repo}" not found on GitHub.`);
-  }
 }
 
 export function isValidGithubToken(gitHubToken: string | null) {
@@ -100,22 +75,96 @@ export async function fetchSong(
   path: string,
   gitHubToken: string,
 ): Promise<string> {
-  const response = await gitHubApiFetch(
-    `/repos/${repo}/contents/${encodePath(path)}?ref=${encodeURIComponent(branch)}`,
-    { gitHubToken, cache: "no-cache" },
+  const file = await getJson<{ type: string; content: string }>(
+    contentsPath(repo, branch, path),
+    { what: path, gitHubToken },
   );
-  if (!response.ok) {
-    throw new Error(
-      response.status === 404
-        ? `${path} wasn't found in ${repo}. If the repository is private, set a GitHub token that can read it.`
-        : `GitHub couldn't load ${path} (${response.status}).`,
-    );
-  }
-  const file = await response.json();
   if (file.type !== "file") throw new Error(`${path} is not a file.`);
   return Base64.decode(file.content);
 }
 
-function encodePath(path: string) {
-  return path.split("/").map(encodeURIComponent).join("/");
+export async function fetchDefaultBranch(repo: string, gitHubToken: string) {
+  const { default_branch } = await getJson<{ default_branch: string }>(
+    `/repos/${repo}`,
+    { what: repo, gitHubToken },
+  );
+  return default_branch;
+}
+
+export async function fetchBranches(repo: string, gitHubToken: string) {
+  const branches = await getJson<{ name: string }[]>(
+    `/repos/${repo}/branches?per_page=100`,
+    { what: repo, gitHubToken },
+  );
+  return branches.map(({ name }) => name);
+}
+
+export interface FolderItem {
+  name: string;
+  path: string;
+  type: "file" | "dir" | "symlink" | "submodule";
+}
+
+/** Fetches what's in a folder, with the folders first. */
+export async function fetchFolder(
+  repo: string,
+  branch: string,
+  path: string,
+  gitHubToken: string,
+): Promise<FolderItem[]> {
+  const items = await getJson<FolderItem[] | FolderItem>(
+    contentsPath(repo, branch, path),
+    { what: path || repo, gitHubToken },
+  );
+  if (!Array.isArray(items)) throw new Error(`${path} is not a folder.`);
+  return items.sort(
+    (a, b) =>
+      Number(b.type === "dir") - Number(a.type === "dir") ||
+      a.name.localeCompare(b.name),
+  );
+}
+
+/** Fetches the paths of every song on a branch. */
+export async function fetchSongPaths(
+  repo: string,
+  branch: string,
+  gitHubToken: string,
+): Promise<string[]> {
+  const { tree } = await getJson<{ tree: { path: string; type: string }[] }>(
+    `/repos/${repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`,
+    { what: repo, gitHubToken },
+  );
+  return tree
+    .filter(({ path, type }) => type === "blob" && /\.md$/i.test(path))
+    .map(({ path }) => path);
+}
+
+function contentsPath(repo: string, branch: string, path: string) {
+  return `/repos/${repo}/contents/${encodePath(path)}?ref=${encodeURIComponent(branch)}`;
+}
+
+async function getJson<T>(
+  path: string,
+  { what, gitHubToken }: { what: string; gitHubToken: string },
+): Promise<T> {
+  const response = await gitHubApiFetch(path, {
+    gitHubToken,
+    cache: "no-cache",
+  });
+  if (!response.ok) throw new Error(explain(response.status, what));
+  return response.json();
+}
+
+function explain(status: number, what: string) {
+  switch (status) {
+    case 401:
+      return "GitHub didn't accept your token. It may have expired.";
+    case 403:
+    case 429:
+      return `GitHub refused to load ${what}. It may be private, or you may have reached GitHub's hourly limit, which is higher with a token.`;
+    case 404:
+      return `${what} wasn't found on GitHub. If it's private, it needs a token that can read it.`;
+    default:
+      return `GitHub couldn't load ${what} (${status}).`;
+  }
 }

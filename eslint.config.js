@@ -37,6 +37,9 @@ export default ts.config(
   },
   {
     rules: {
+      // resolve() leaves "?" and "#" in a song's name unescaped, so addresses.ts
+      // builds the addresses. The app is always served from the root.
+      "svelte/no-navigation-without-resolve": "off",
       "@typescript-eslint/no-unused-vars": [
         "error",
         {
