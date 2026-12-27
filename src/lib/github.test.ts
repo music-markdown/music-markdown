@@ -2,6 +2,7 @@ import { Base64 } from "js-base64";
 import {
   ConflictError,
   fetchFolder,
+  fetchSharedRepos,
   fetchSong,
   isValidGithubToken,
   saveSong,
@@ -11,7 +12,7 @@ const fetch = vi.fn<typeof globalThis.fetch>();
 vi.stubGlobal("fetch", fetch);
 
 describe("GitHub API", () => {
-  beforeEach(() => fetch.mockReset());
+  beforeEach(() => void fetch.mockReset());
 
   test("isValidGithubToken returns true on valid legacy token", () => {
     const token = "ff34885a8624460a855540c6592698d2f1812843";
@@ -134,5 +135,24 @@ describe("GitHub API", () => {
       "a.md",
       "b.md",
     ]);
+  });
+
+  test("fetchSharedRepos lists every page, most recently changed first", async () => {
+    const old = Array.from({ length: 100 }, (_, index) => ({
+      full_name: `o/old-${index}`,
+      pushed_at: "2020-01-01T00:00:00Z",
+    }));
+    const recent = { full_name: "o/new", pushed_at: "2026-01-01T00:00:00Z" };
+    fetch.mockImplementation(async (request) => {
+      const { pathname, searchParams } = new URL((request as Request).url);
+      if (pathname === "/user/installations") {
+        return Response.json({ installations: [{ id: 7 }] });
+      }
+      const page = searchParams.get("page");
+      return Response.json({ repositories: page === "1" ? old : [recent] });
+    });
+    const shared = await fetchSharedRepos();
+    expect(shared).toHaveLength(101);
+    expect(shared[0]).toEqual("o/new");
   });
 });

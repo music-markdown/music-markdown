@@ -110,6 +110,32 @@ export async function fetchRepo(repo: string) {
   return { branch: found.default_branch, isPrivate: found.private };
 }
 
+/**
+ * Fetches the repositories that whoever is logged in has shared with the app,
+ * with the most recently changed first.
+ */
+export async function fetchSharedRepos(): Promise<string[]> {
+  const what = "your repositories";
+  const installations = await getPages<{ id: number }>(
+    "/user/installations",
+    "installations",
+    what,
+  );
+  const shared = await Promise.all(
+    installations.map(({ id }) =>
+      getPages<{ full_name: string; pushed_at: string | null }>(
+        `/user/installations/${id}/repositories`,
+        "repositories",
+        what,
+      ),
+    ),
+  );
+  return shared
+    .flat()
+    .sort((a, b) => (b.pushed_at ?? "").localeCompare(a.pushed_at ?? ""))
+    .map((repo) => repo.full_name);
+}
+
 /** Fetches the sha of a branch's latest commit. */
 export async function fetchCommit(repo: string, branch: string) {
   const { commit } = await getJson<{ commit: { sha: string } }>(
@@ -203,6 +229,21 @@ export async function downloadSong(
 
 function contentsPath(repo: string, branch: string, path: string) {
   return `/repos/${repo}/contents/${encodePath(path)}?ref=${encodeURIComponent(branch)}`;
+}
+
+/** Fetches every item of a list that GitHub sends a page at a time. */
+async function getPages<T>(
+  path: string,
+  key: string,
+  what: string,
+): Promise<T[]> {
+  const items: T[] = [];
+  for (let page = 1; ; page++) {
+    const address = `${path}?per_page=100&page=${page}`;
+    const found = await getJson<Record<string, T[]>>(address, what);
+    items.push(...found[key]);
+    if (found[key].length < 100) return items;
+  }
 }
 
 async function getJson<T>(path: string, what: string): Promise<T> {
