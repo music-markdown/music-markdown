@@ -4,7 +4,6 @@
   import { getCommands } from "#lib/commands.svelte.js";
   import { fetchTree, isSong, type TreeItem } from "#lib/github.js";
   import { savedBranch } from "#lib/library.svelte.js";
-  import { gitHubToken } from "#lib/settings.svelte.js";
   import { Music, Search } from "@lucide/svelte";
   import { Action, Button } from "kosui";
 
@@ -15,13 +14,11 @@
   const saved = $derived(savedBranch(repo, branch));
   let items = $state.raw<TreeItem[]>([]);
   let request = $derived(
-    saved
-      ? Promise.resolve(saved.items)
-      : fetchTree(repo, branch, gitHubToken.value),
+    saved ? Promise.resolve(saved.items) : fetchTree(repo, branch),
   );
 
   export function refresh() {
-    request = fetchTree(repo, branch, gitHubToken.value);
+    request = fetchTree(repo, branch);
   }
 
   $effect(() => {

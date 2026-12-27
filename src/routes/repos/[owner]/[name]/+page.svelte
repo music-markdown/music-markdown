@@ -2,7 +2,6 @@
   import { folderAddress } from "#lib/addresses.js";
   import Toolbar from "#lib/components/toolbar.svelte";
   import { fetchBranches } from "#lib/github.js";
-  import { gitHubToken } from "#lib/settings.svelte.js";
   import { getPageTitle } from "#lib/song-title.js";
   import { ArrowLeft, GitBranch } from "@lucide/svelte";
   import { Alert, Button, LinearProgress, List, ListItem } from "kosui";
@@ -11,7 +10,7 @@
   const { params }: PageProps = $props();
 
   const repo = $derived(`${params.owner}/${params.name}`);
-  const branches = $derived(fetchBranches(repo, gitHubToken.value));
+  const branches = $derived(fetchBranches(repo));
 </script>
 
 <svelte:head>

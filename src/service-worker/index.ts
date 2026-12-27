@@ -39,6 +39,7 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== location.origin) return;
+  if (url.pathname.startsWith("/auth/")) return;
 
   const key = request.mode === "navigate" ? SHELL : url.pathname;
   event.respondWith(

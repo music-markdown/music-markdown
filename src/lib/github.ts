@@ -1,4 +1,5 @@
 import { Base64 } from "js-base64";
+import { accessToken, currentAccount } from "./account.svelte.js";
 import { encodePath } from "./addresses.js";
 
 const GITHUB_API_URL = "https://api.github.com";
@@ -13,27 +14,17 @@ export function isValidGithubToken(gitHubToken: string | null) {
   );
 }
 
-interface Options extends RequestInit {
-  gitHubToken?: string;
-}
-
 /**
- * Performs a fetch to the GitHub API.
+ * Performs a fetch to the GitHub API, as whoever is logged in.
  */
-export async function gitHubApiFetch(
-  path: string,
-  { gitHubToken, ...init }: Options,
-) {
-  const input = new URL(path, GITHUB_API_URL);
-
-  if (gitHubToken) {
-    init = {
+export async function gitHubApiFetch(path: string, init: RequestInit) {
+  const token = await accessToken();
+  return reach(
+    new Request(new URL(path, GITHUB_API_URL), {
       ...init,
-      ...{ headers: { Authorization: `token ${gitHubToken}` } },
-    };
-  }
-
-  return reach(new Request(input, init));
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    }),
+  );
 }
 
 async function reach(request: Request) {
@@ -56,15 +47,17 @@ export async function fetchSong(
   repo: string,
   branch: string,
   path: string,
-  gitHubToken: string,
 ): Promise<SongFile> {
   const file = await getJson<{ type: string; content: string; sha: string }>(
     contentsPath(repo, branch, path),
-    { what: path, gitHubToken },
+    path,
   );
   if (file.type !== "file") throw new Error(`${path} is not a file.`);
   return { markdown: Base64.decode(file.content), sha: file.sha };
 }
+
+/** Whoever is logged in can't save to the repository. */
+export class AccessError extends Error {}
 
 /** The song on GitHub isn't the version being replaced. */
 export class ConflictError extends Error {}
@@ -78,7 +71,6 @@ export async function saveSong(
   branch: string,
   path: string,
   { markdown, sha }: { markdown: string; sha?: string },
-  gitHubToken: string,
 ): Promise<string> {
   const response = await gitHubApiFetch(
     `/repos/${repo}/contents/${encodePath(path)}`,
@@ -90,7 +82,6 @@ export async function saveSong(
         branch,
         sha,
       }),
-      gitHubToken,
     },
   );
   switch (response.status) {
@@ -101,7 +92,7 @@ export async function saveSong(
       throw new Error(explain(401, path));
     case 403:
     case 404:
-      throw new Error(`Your token can't save to ${repo}.`);
+      throw new AccessError(`You can't save to ${repo}.`);
     case 409:
       throw new ConflictError(`${path} has changed on GitHub.`);
     case 422:
@@ -111,31 +102,27 @@ export async function saveSong(
 }
 
 /** Fetches a repository's default branch, and whether it's private. */
-export async function fetchRepo(repo: string, gitHubToken: string) {
+export async function fetchRepo(repo: string) {
   const found = await getJson<{ default_branch: string; private: boolean }>(
     `/repos/${repo}`,
-    { what: repo, gitHubToken },
+    repo,
   );
   return { branch: found.default_branch, isPrivate: found.private };
 }
 
 /** Fetches the sha of a branch's latest commit. */
-export async function fetchCommit(
-  repo: string,
-  branch: string,
-  gitHubToken: string,
-) {
+export async function fetchCommit(repo: string, branch: string) {
   const { commit } = await getJson<{ commit: { sha: string } }>(
     `/repos/${repo}/branches/${encodeURIComponent(branch)}`,
-    { what: repo, gitHubToken },
+    repo,
   );
   return commit.sha;
 }
 
-export async function fetchBranches(repo: string, gitHubToken: string) {
+export async function fetchBranches(repo: string) {
   const branches = await getJson<{ name: string }[]>(
     `/repos/${repo}/branches?per_page=100`,
-    { what: repo, gitHubToken },
+    repo,
   );
   return branches.map(({ name }) => name);
 }
@@ -151,11 +138,10 @@ export async function fetchFolder(
   repo: string,
   branch: string,
   path: string,
-  gitHubToken: string,
 ): Promise<FolderItem[]> {
   const items = await getJson<FolderItem[] | FolderItem>(
     contentsPath(repo, branch, path),
-    { what: path || repo, gitHubToken },
+    path || repo,
   );
   if (!Array.isArray(items)) throw new Error(`${path} is not a folder.`);
   return items.sort(inListOrder);
@@ -180,11 +166,10 @@ export interface TreeItem {
 export async function fetchTree(
   repo: string,
   ref: string,
-  gitHubToken: string,
 ): Promise<TreeItem[]> {
   const { tree } = await getJson<{ tree: TreeItem[] }>(
     `/repos/${repo}/git/trees/${encodeURIComponent(ref)}?recursive=1`,
-    { what: repo, gitHubToken },
+    repo,
   );
   return tree.map(({ path, type, sha }) => ({ path, type, sha }));
 }
@@ -200,13 +185,12 @@ export function isSong({ path, type }: TreeItem) {
 export async function downloadSong(
   repo: string,
   source: { isPrivate: boolean; commit: string; path: string; sha: string },
-  gitHubToken: string,
 ): Promise<string> {
   const { isPrivate, commit, path, sha } = source;
   if (isPrivate) {
     const { content } = await getJson<{ content: string }>(
       `/repos/${repo}/git/blobs/${sha}`,
-      { what: path, gitHubToken },
+      path,
     );
     return Base64.decode(content);
   }
@@ -221,14 +205,8 @@ function contentsPath(repo: string, branch: string, path: string) {
   return `/repos/${repo}/contents/${encodePath(path)}?ref=${encodeURIComponent(branch)}`;
 }
 
-async function getJson<T>(
-  path: string,
-  { what, gitHubToken }: { what: string; gitHubToken: string },
-): Promise<T> {
-  const response = await gitHubApiFetch(path, {
-    gitHubToken,
-    cache: "no-cache",
-  });
+async function getJson<T>(path: string, what: string): Promise<T> {
+  const response = await gitHubApiFetch(path, { cache: "no-cache" });
   if (!response.ok) throw new Error(explain(response.status, what));
   return response.json();
 }
@@ -236,13 +214,24 @@ async function getJson<T>(
 function explain(status: number, what: string) {
   switch (status) {
     case 401:
-      return "GitHub didn't accept your token. It may have expired.";
+      return "GitHub no longer accepts your login or token. Log in again.";
     case 403:
     case 429:
-      return `GitHub refused to load ${what}. It may be private, or you may have reached GitHub's hourly limit, which is higher with a token.`;
+      return `GitHub refused to load ${what}. You may have reached its hourly limit, which is higher when you're logged in.`;
     case 404:
-      return `${what} wasn't found on GitHub. If it's private, it needs a token that can read it.`;
+      return `${what} wasn't found on GitHub. ${ifPrivate()}`;
     default:
       return `GitHub couldn't load ${what} (${status}).`;
+  }
+}
+
+function ifPrivate() {
+  switch (currentAccount()) {
+    case "":
+      return "If it's private, log in first.";
+    case "login":
+      return "If it's private, use Choose repositories in the menu to share it with this app.";
+    default:
+      return "If it's private, it needs a token that can read it.";
   }
 }

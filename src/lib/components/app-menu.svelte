@@ -10,7 +10,10 @@
     "song.edit",
     "song.share",
     "song.github",
+    "login",
     "token",
+    "repositories",
+    "logout",
     "shortcuts",
     ...THEMES.map((name) => `theme.${name}`),
   ];
