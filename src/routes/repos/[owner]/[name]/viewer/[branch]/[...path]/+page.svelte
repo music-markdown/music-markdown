@@ -20,7 +20,7 @@
   import Toolbar from "#lib/components/toolbar.svelte";
   import { layout } from "#lib/settings.svelte.js";
   import {
-    canAutoscroll,
+    layoutOf,
     setSongPrefs,
     songPrefs,
     type SongPrefs,
@@ -115,6 +115,7 @@
 
   function change({ transpose, ...others }: Partial<SongPrefs>) {
     if (transpose !== undefined) linkTo(transpose);
+    if (others.columns !== undefined) layout.value = "scroll";
     setSongPrefs(song, others);
   }
 
@@ -145,7 +146,7 @@
     {#if youTubeId}
       {#key youTubeId}<SongVideo {youTubeId} />{/key}
     {/if}
-    {#if markdown !== undefined && canAutoscroll(prefs)}
+    {#if markdown !== undefined && layoutOf(prefs) === "scroll"}
       {#key song}
         <AutoScroll
           speed={prefs.speed}

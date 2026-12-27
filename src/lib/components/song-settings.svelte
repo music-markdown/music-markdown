@@ -1,18 +1,14 @@
 <script lang="ts">
+  import { layout, theme, THEME_LABELS, THEMES } from "#lib/settings.svelte.js";
   import {
-    layout,
-    LAYOUT_LABELS,
-    LAYOUTS,
-    theme,
-    THEME_LABELS,
-    THEMES,
-  } from "#lib/settings.svelte.js";
-  import {
-    canAutoscroll,
     COLUMNS,
     DEFAULTS,
+    layoutOf,
+    LAYOUT_LABELS,
+    LAYOUTS,
     SPEED,
     ZOOM,
+    type Layout,
     type SongPrefs,
   } from "#lib/song-prefs.svelte.js";
   import { Minus, Plus, RotateCcw } from "@lucide/svelte";
@@ -35,6 +31,12 @@
     value: Math.log2(speed),
     label: `${speed}`,
   }));
+
+  function choose(chosen: Layout) {
+    if (chosen === "halves") layout.value = "halves";
+    else if (chosen === "scroll") onChange({ columns: 1 });
+    else onChange({ columns: Math.max(COLUMNS[0], prefs.columns) });
+  }
 
   function percent(zoom: number) {
     return `${Math.round(zoom * 100)}%`;
@@ -70,7 +72,12 @@
 
   <div class="flex flex-col gap-2">
     Layout
-    <ButtonGroup bind:value={layout.value} aria-label="Layout" class="w-full">
+    <ButtonGroup
+      value={layoutOf(prefs)}
+      onChange={choose}
+      aria-label="Layout"
+      class="w-full"
+    >
       {#each LAYOUTS as name (name)}
         <ToggleButton value={name} class="flex-1 px-1">
           {LAYOUT_LABELS[name]}
@@ -79,7 +86,7 @@
     </ButtonGroup>
   </div>
 
-  {#if layout.value === "scroll"}
+  {#if layoutOf(prefs) === "columns"}
     <div class="flex flex-col gap-2">
       Columns
       <ButtonGroup
@@ -94,6 +101,31 @@
           </ToggleButton>
         {/each}
       </ButtonGroup>
+    </div>
+  {:else if layoutOf(prefs) === "scroll"}
+    <div class="flex flex-col gap-2">
+      <div class="flex items-center">
+        <span class="grow">Autoscroll, in lines a minute</span>
+        <Button
+          icon={RotateCcw}
+          variant="plain"
+          aria-label="Reset autoscroll speed"
+          disabled={prefs.speed === DEFAULTS.speed}
+          onclick={() => onChange({ speed: DEFAULTS.speed })}
+        />
+      </div>
+      <Slider
+        bind:value={
+          () => Math.log2(prefs.speed),
+          (value) => onChange({ speed: 2 ** value })
+        }
+        min={Math.log2(SPEED.min)}
+        max={Math.log2(SPEED.max)}
+        step={0.01}
+        marks={SPEED_MARKS}
+        format={(value) => `${Math.round(2 ** value)}`}
+        aria-label="Autoscroll speed"
+      />
     </div>
   {/if}
 
@@ -120,33 +152,6 @@
       aria-label="Zoom"
     />
   </div>
-
-  {#if canAutoscroll(prefs)}
-    <div class="flex flex-col gap-2">
-      <div class="flex items-center">
-        <span class="grow">Autoscroll, in lines a minute</span>
-        <Button
-          icon={RotateCcw}
-          variant="plain"
-          aria-label="Reset autoscroll speed"
-          disabled={prefs.speed === DEFAULTS.speed}
-          onclick={() => onChange({ speed: DEFAULTS.speed })}
-        />
-      </div>
-      <Slider
-        bind:value={
-          () => Math.log2(prefs.speed),
-          (value) => onChange({ speed: 2 ** value })
-        }
-        min={Math.log2(SPEED.min)}
-        max={Math.log2(SPEED.max)}
-        step={0.01}
-        marks={SPEED_MARKS}
-        format={(value) => `${Math.round(2 ** value)}`}
-        aria-label="Autoscroll speed"
-      />
-    </div>
-  {/if}
 
   <div class="flex flex-col gap-2">
     Theme
