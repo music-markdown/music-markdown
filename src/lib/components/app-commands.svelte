@@ -31,7 +31,7 @@
     SunMoon,
   } from "@lucide/svelte";
   import { Action, getDialogs, getToasts, Shortcut, ShortcutHint } from "kosui";
-  import { onMount, untrack } from "svelte";
+  import { untrack } from "svelte";
 
   const commands = getCommands();
   const dialogs = getDialogs();
@@ -39,8 +39,6 @@
 
   const NEW_TOKEN =
     "https://github.com/settings/tokens/new?description=Music%20Markdown&scopes=repo";
-  /** Long enough to notice, but other messages wait for it to go. */
-  const UPDATE_NOTICE = 10_000;
   /** Without a login, GitHub answers only 60 requests an hour. */
   const SYNC_INTERVAL = 5 * 60_000;
   const THEME_ICONS = { light: Sun, dark: Moon, system: SunMoon };
@@ -49,15 +47,7 @@
   let syncedAt = 0;
   let syncProblem = "";
 
-  onMount(() => {
-    keepOnDevice(() =>
-      toasts.show({
-        message: "A new version is ready",
-        action: "Reload",
-        duration: UPDATE_NOTICE,
-      }),
-    );
-  });
+  keepOnDevice();
 
   $effect(() => {
     void repos.value;
