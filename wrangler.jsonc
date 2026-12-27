@@ -3,6 +3,8 @@
   "name": "music-markdown",
   "compatibility_date": "2026-11-01",
   "workers_dev": true,
+  "routes": [{ "pattern": "musicmd.app", "custom_domain": true }],
+  "previews": {},
   "assets": {
     "directory": "build",
     "not_found_handling": "single-page-application",
