@@ -2,7 +2,8 @@
   import { goto } from "$app/navigation";
   import { parentOf, songAddress } from "#lib/addresses.js";
   import { getCommands } from "#lib/commands.svelte.js";
-  import { fetchSongPaths } from "#lib/github.js";
+  import { fetchTree, isSong, type TreeItem } from "#lib/github.js";
+  import { savedBranch } from "#lib/library.svelte.js";
   import { gitHubToken } from "#lib/settings.svelte.js";
   import { Music, Search } from "@lucide/svelte";
   import { Action, Button } from "kosui";
@@ -11,25 +12,30 @@
 
   const commands = getCommands();
 
-  let paths = $state.raw<string[]>([]);
-  let request = $derived(fetchSongPaths(repo, branch, gitHubToken.value));
+  const saved = $derived(savedBranch(repo, branch));
+  let items = $state.raw<TreeItem[]>([]);
+  let request = $derived(
+    saved
+      ? Promise.resolve(saved.items)
+      : fetchTree(repo, branch, gitHubToken.value),
+  );
 
   export function refresh() {
-    request = fetchSongPaths(repo, branch, gitHubToken.value);
+    request = fetchTree(repo, branch, gitHubToken.value);
   }
 
   $effect(() => {
     let current = true;
     request.then(
-      (found) => current && (paths = found),
+      (found) => current && (items = found),
       (error) => console.error("Songs can't be searched:", error),
     );
     return () => (current = false);
   });
 
   commands.offer(() =>
-    paths.map(
-      (path) =>
+    items.filter(isSong).map(
+      ({ path }) =>
         new Action({
           id: path,
           category: parentOf(path),

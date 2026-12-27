@@ -3,7 +3,6 @@ import {
   ConflictError,
   fetchFolder,
   fetchSong,
-  fetchSongPaths,
   gitHubApiFetch,
   isValidGithubToken,
   saveSong,
@@ -143,21 +142,6 @@ describe("GitHub API", () => {
       "Zydeco",
       "a.md",
       "b.md",
-    ]);
-  });
-
-  test("fetchSongPaths leaves out folders and other files", async () => {
-    fetch.mockResolvedValue(
-      Response.json({
-        tree: [
-          { path: "Folk", type: "tree" },
-          { path: "Folk/a.md", type: "blob" },
-          { path: "LICENSE", type: "blob" },
-        ],
-      }),
-    );
-    await expect(fetchSongPaths("o/r", "main", "")).resolves.toEqual([
-      "Folk/a.md",
     ]);
   });
 });

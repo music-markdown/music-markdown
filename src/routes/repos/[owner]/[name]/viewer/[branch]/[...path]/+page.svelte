@@ -8,6 +8,7 @@
   import { page } from "$app/state";
   import { getCommands } from "#lib/commands.svelte.js";
   import AppMenu from "#lib/components/app-menu.svelte";
+  import RepoCommands from "#lib/components/repo-commands.svelte";
   import SongCommands from "#lib/components/song-commands.svelte";
   import SongSearch from "#lib/components/song-search.svelte";
   import SongSettings from "#lib/components/song-settings.svelte";
@@ -15,14 +16,13 @@
   import Song from "#lib/components/song.svelte";
   import { folderAddress, parentOf } from "#lib/addresses.js";
   import Toolbar from "#lib/components/toolbar.svelte";
-  import { fetchSong } from "#lib/github.js";
-  import { gitHubToken } from "#lib/settings.svelte.js";
   import {
     setSongPrefs,
     songPrefs,
     type SongPrefs,
   } from "#lib/song-prefs.svelte.js";
   import { getYouTubeId } from "#lib/song-html.js";
+  import { SongSource } from "#lib/song-source.svelte.js";
   import { getPageTitle, getSongTitle } from "#lib/song-title.js";
   import { ArrowLeft, PanelTop, SlidersHorizontal } from "@lucide/svelte";
   import {
@@ -40,29 +40,13 @@
 
   const repo = $derived(`${params.owner}/${params.name}`);
   const song = $derived(`${repo}/${params.branch}/${params.path}`);
-  const source = $derived(
-    fetchSong(repo, params.branch, params.path, gitHubToken.value),
-  );
+  const source = new SongSource(() => ({ ...params, repo }));
+  const markdown = $derived(source.file?.markdown);
+  const title = $derived(markdown && getSongTitle(markdown));
+  const youTubeId = $derived(markdown && getYouTubeId(markdown));
 
-  let title = $state<string>();
-  let youTubeId = $state<string>();
   let settingsOpen = $state(false);
   let main: HTMLElement;
-
-  $effect(() => {
-    title = undefined;
-    youTubeId = undefined;
-    let current = true;
-    source.then(
-      ({ markdown }) => {
-        if (!current) return;
-        title = getSongTitle(markdown);
-        youTubeId = getYouTubeId(markdown);
-      },
-      () => {},
-    );
-    return () => (current = false);
-  });
 
   getCommands().offer(() => [
     new Action({
@@ -163,6 +147,7 @@
   {/snippet}
 </Toolbar>
 
+<RepoCommands {repo} />
 <SongCommands
   {repo}
   branch={params.branch}
@@ -193,11 +178,11 @@
   ]}
   onclick={tap}
 >
-  {#await source}
-    <LinearProgress aria-label="Loading" />
-  {:then { markdown }}
+  {#if markdown !== undefined}
     <Song source={markdown} {...prefs} />
-  {:catch error}
-    <Alert color="error">{error.message}</Alert>
-  {/await}
+  {:else if source.error}
+    <Alert color="error">{source.error}</Alert>
+  {:else}
+    <LinearProgress aria-label="Loading" />
+  {/if}
 </main>

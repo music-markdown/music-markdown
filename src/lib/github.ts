@@ -2,6 +2,7 @@ import { Base64 } from "js-base64";
 import { encodePath } from "./addresses.js";
 
 const GITHUB_API_URL = "https://api.github.com";
+const GITHUB_RAW_URL = "https://raw.githubusercontent.com";
 
 export function isValidGithubToken(gitHubToken: string | null) {
   return (
@@ -32,8 +33,12 @@ export async function gitHubApiFetch(
     };
   }
 
+  return reach(new Request(input, init));
+}
+
+async function reach(request: Request) {
   try {
-    return await fetch(new Request(input, init));
+    return await fetch(request);
   } catch (error) {
     throw new Error("GitHub can't be reached. You may be offline.", {
       cause: error,
@@ -105,12 +110,26 @@ export async function saveSong(
   throw new Error(`GitHub couldn't save ${path} (${response.status}).`);
 }
 
-export async function fetchDefaultBranch(repo: string, gitHubToken: string) {
-  const { default_branch } = await getJson<{ default_branch: string }>(
+/** Fetches a repository's default branch, and whether it's private. */
+export async function fetchRepo(repo: string, gitHubToken: string) {
+  const found = await getJson<{ default_branch: string; private: boolean }>(
     `/repos/${repo}`,
     { what: repo, gitHubToken },
   );
-  return default_branch;
+  return { branch: found.default_branch, isPrivate: found.private };
+}
+
+/** Fetches the sha of a branch's latest commit. */
+export async function fetchCommit(
+  repo: string,
+  branch: string,
+  gitHubToken: string,
+) {
+  const { commit } = await getJson<{ commit: { sha: string } }>(
+    `/repos/${repo}/branches/${encodeURIComponent(branch)}`,
+    { what: repo, gitHubToken },
+  );
+  return commit.sha;
 }
 
 export async function fetchBranches(repo: string, gitHubToken: string) {
@@ -139,26 +158,63 @@ export async function fetchFolder(
     { what: path || repo, gitHubToken },
   );
   if (!Array.isArray(items)) throw new Error(`${path} is not a folder.`);
-  return items.sort(
-    (a, b) =>
-      Number(b.type === "dir") - Number(a.type === "dir") ||
-      a.name.localeCompare(b.name),
+  return items.sort(inListOrder);
+}
+
+/** Sorts folders first, each in alphabetical order. */
+export function inListOrder(a: FolderItem, b: FolderItem) {
+  return (
+    Number(b.type === "dir") - Number(a.type === "dir") ||
+    a.name.localeCompare(b.name)
   );
 }
 
-/** Fetches the paths of every song on a branch. */
-export async function fetchSongPaths(
+export interface TreeItem {
+  path: string;
+  type: "blob" | "tree" | "commit";
+  /** Identifies the content, so it's the same for the same text. */
+  sha: string;
+}
+
+/** Fetches everything in a branch or commit, at any depth. */
+export async function fetchTree(
   repo: string,
-  branch: string,
+  ref: string,
   gitHubToken: string,
-): Promise<string[]> {
-  const { tree } = await getJson<{ tree: { path: string; type: string }[] }>(
-    `/repos/${repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`,
+): Promise<TreeItem[]> {
+  const { tree } = await getJson<{ tree: TreeItem[] }>(
+    `/repos/${repo}/git/trees/${encodeURIComponent(ref)}?recursive=1`,
     { what: repo, gitHubToken },
   );
-  return tree
-    .filter(({ path, type }) => type === "blob" && /\.md$/i.test(path))
-    .map(({ path }) => path);
+  return tree.map(({ path, type, sha }) => ({ path, type, sha }));
+}
+
+export function isSong({ path, type }: TreeItem) {
+  return type === "blob" && /\.md$/i.test(path);
+}
+
+/**
+ * Downloads a song's text. Public ones come from GitHub's file server, which
+ * doesn't count towards the API's hourly limit but can't be sent a token.
+ */
+export async function downloadSong(
+  repo: string,
+  source: { isPrivate: boolean; commit: string; path: string; sha: string },
+  gitHubToken: string,
+): Promise<string> {
+  const { isPrivate, commit, path, sha } = source;
+  if (isPrivate) {
+    const { content } = await getJson<{ content: string }>(
+      `/repos/${repo}/git/blobs/${sha}`,
+      { what: path, gitHubToken },
+    );
+    return Base64.decode(content);
+  }
+  const response = await reach(
+    new Request(`${GITHUB_RAW_URL}/${repo}/${commit}/${encodePath(path)}`),
+  );
+  if (!response.ok) throw new Error(explain(response.status, path));
+  return response.text();
 }
 
 function contentsPath(repo: string, branch: string, path: string) {
