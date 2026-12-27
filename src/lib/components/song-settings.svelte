@@ -1,5 +1,13 @@
 <script lang="ts">
-  import { layout, theme, THEME_LABELS, THEMES } from "#lib/settings.svelte.js";
+  import {
+    layout,
+    split,
+    SPLIT_LABELS,
+    SPLITS,
+    theme,
+    THEME_LABELS,
+    THEMES,
+  } from "#lib/settings.svelte.js";
   import {
     COLUMNS,
     DEFAULTS,
@@ -126,6 +134,21 @@
         format={(value) => `${Math.round(2 ** value)}`}
         aria-label="Autoscroll speed"
       />
+    </div>
+  {:else}
+    <div class="flex flex-col gap-2">
+      Arrangement
+      <ButtonGroup
+        bind:value={split.value}
+        aria-label="Arrangement"
+        class="w-full"
+      >
+        {#each SPLITS as name (name)}
+          <ToggleButton value={name} class="flex-1 px-1">
+            {SPLIT_LABELS[name]}
+          </ToggleButton>
+        {/each}
+      </ButtonGroup>
     </div>
   {/if}
 

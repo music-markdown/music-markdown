@@ -6,7 +6,7 @@
     turnOfKey,
     type Block,
   } from "#lib/page-turns.js";
-  import { isDark } from "#lib/settings.svelte.js";
+  import { isDark, split, type Split } from "#lib/settings.svelte.js";
   import { renderSong } from "#lib/song-html.js";
   import { Alert } from "kosui";
 
@@ -20,6 +20,12 @@
   const { source, transpose, zoom, onTurn }: Props = $props();
 
   const MARGIN = 12;
+
+  const SPLIT_CLASSES: Record<Split, string> = {
+    auto: "portrait:flex-col portrait:divide-y landscape:divide-x",
+    beside: "divide-x",
+    stacked: "flex-col divide-y",
+  };
 
   let halfWidth = $state(0);
   let halfHeight = $state(0);
@@ -109,7 +115,7 @@
 <svelte:window {onkeydown} />
 
 <div
-  class="flex h-full divide-m3-outline-variant portrait:flex-col portrait:divide-y landscape:divide-x"
+  class={["flex h-full divide-m3-outline-variant", SPLIT_CLASSES[split.value]]}
 >
   {#each pages as page, half (half)}
     {const { top, height: shown } = $derived(slice(page))}
