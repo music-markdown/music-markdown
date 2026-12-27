@@ -17,7 +17,13 @@ self.addEventListener("install", (event) => {
   const requests = FILES.map(
     (file) => new Request(file, { cache: "no-cache" }),
   );
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(requests)));
+  event.waitUntil(
+    (async () => {
+      const cache = await caches.open(CACHE);
+      await cache.addAll(requests);
+      await self.skipWaiting();
+    })(),
+  );
 });
 
 self.addEventListener("activate", (event) => {
@@ -29,10 +35,6 @@ self.addEventListener("activate", (event) => {
       await self.clients.claim();
     })(),
   );
-});
-
-self.addEventListener("message", (event) => {
-  if (event.data === "update") self.skipWaiting();
 });
 
 self.addEventListener("fetch", (event) => {
