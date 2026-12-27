@@ -1,4 +1,5 @@
 import { Base64 } from "js-base64";
+import { isSong } from "./github.js";
 import {
   folderItems,
   openSong,
@@ -164,6 +165,14 @@ describe("songs of added repositories", () => {
     // These aren't on the device, so they're opened from GitHub.
     await expect(open("o/public", "Gone.md")).rejects.toThrow(/reached/);
     await expect(open("o/public", "Outside.md")).rejects.toThrow(/reached/);
+  });
+
+  it("list symbolic links among the songs", async () => {
+    gitHub["o/public"].links = { "Short.md": "a.md" };
+    gitHub["o/public"].commit++;
+    await syncLibrary();
+    const songs = savedRepo("o/public")!.items.filter(isSong);
+    expect(songs.map(({ path }) => path)).toContain("Short.md");
   });
 
   it("download a symbolic link only when it changes", async () => {

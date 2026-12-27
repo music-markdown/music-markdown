@@ -148,7 +148,8 @@ async function download(repo: string): Promise<void> {
           (link) => downloadSong(repo, { isPrivate, commit, ...link }),
         );
 
-  const songs = items.filter(isSong);
+  // A link's own text is only the path it points to.
+  const songs = items.filter((item) => isSong(item) && !item.link);
   const held = await savedShas(repo);
   const missing = songs.filter(({ sha }) => !held.has(sha));
   const downloadMissing = async () => {

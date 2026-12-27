@@ -210,9 +210,8 @@ export async function fetchTree(
 
 const SYMBOLIC_LINK = "120000";
 
-/** A song to download. Links aren't, as their text is the path they point to. */
-export function isSong({ path, type, link }: TreeItem) {
-  return type === "blob" && !link && /\.md$/i.test(path);
+export function isSong({ path, type }: TreeItem) {
+  return type === "blob" && /\.md$/i.test(path);
 }
 
 /**
