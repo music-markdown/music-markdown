@@ -2,26 +2,27 @@
   import { goto } from "$app/navigation";
   import { folderAddress } from "#lib/addresses.js";
   import { getCommands } from "#lib/commands.svelte.js";
+  import AddRepoDialog from "#lib/components/add-repo-dialog.svelte";
   import AppMenu from "#lib/components/app-menu.svelte";
   import Toolbar from "#lib/components/toolbar.svelte";
   import { fetchRepo, isSong } from "#lib/github.js";
   import { isSyncing, savedRepo } from "#lib/library.svelte.js";
-  import { parseRepo, repos } from "#lib/repos.svelte.js";
+  import { repos } from "#lib/repos.svelte.js";
   import { APP_TITLE } from "#lib/song-title.js";
   import { BookMarked, Plus, Trash2 } from "@lucide/svelte";
   import {
     Action,
     Button,
     Fab,
-    getDialogs,
     getToasts,
     List,
     ListItem,
     Shortcut,
   } from "kosui";
 
-  const dialogs = getDialogs();
   const toasts = getToasts();
+
+  let adding: AddRepoDialog;
 
   getCommands().offer(() => [
     new Action({
@@ -30,33 +31,13 @@
       name: "Add a repository",
       icon: Plus,
       shortcut: new Shortcut({ key: "n" }),
-      callback: () => add(),
+      callback: () => adding.show(),
     }),
   ]);
 
   // Links to earlier versions of the app have the path after a "#".
   if (location.hash.startsWith("#/")) {
     goto(location.hash.slice(1), { replace: true });
-  }
-
-  async function add(value = "", problem = "") {
-    const text = await dialogs.prompt({
-      title: "Add a repository",
-      message:
-        problem || "Paste its address on GitHub, or type its owner and name.",
-      input: { value, placeholder: "owner/name" },
-      acceptText: "Add",
-    });
-    if (text === undefined) return;
-    const repo = parseRepo(text);
-    if (!repo) return add(text, "That isn't a GitHub repository.");
-    if (repos.value.includes(repo)) return;
-    try {
-      await fetchRepo(repo);
-    } catch (error) {
-      return add(text, (error as Error).message);
-    }
-    repos.value = [...repos.value, repo];
   }
 
   function describe(repo: string) {
@@ -129,6 +110,11 @@
     {/each}
   </List>
 </main>
-<Fab icon={Plus} class="top-auto bottom-4 mr-4 ml-auto" onclick={() => add()}>
+<AddRepoDialog bind:this={adding} />
+<Fab
+  icon={Plus}
+  class="top-auto bottom-4 mr-4 ml-auto"
+  onclick={() => adding.show()}
+>
   Add a repository
 </Fab>
