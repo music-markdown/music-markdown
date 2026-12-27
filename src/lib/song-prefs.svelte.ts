@@ -1,3 +1,4 @@
+import { isWithin } from "./addresses.js";
 import { layout } from "./settings.svelte.js";
 import { Stored } from "./stored.svelte.js";
 
@@ -48,4 +49,14 @@ export function setSongPrefs(song: string, change: Partial<SongPrefs>) {
   stored.value = changed.length
     ? { ...others, [song]: Object.fromEntries(changed) }
     : others;
+}
+
+/** Keeps how songs are shown when they, or a folder they're in, move. */
+export function moveSongPrefs(from: string, to: string) {
+  stored.value = Object.fromEntries(
+    Object.entries(stored.value).map(([song, prefs]) => [
+      isWithin(song, from) ? to + song.slice(from.length) : song,
+      prefs,
+    ]),
+  );
 }

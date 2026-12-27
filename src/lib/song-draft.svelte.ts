@@ -1,5 +1,8 @@
+import { isWithin } from "./addresses.js";
 import type { SongFile } from "./github.js";
 import { Stored } from "./stored.svelte.js";
+
+const UNSAVED = "unsaved/";
 
 /** A song being edited. Unsaved changes stay in local storage. */
 export class SongDraft {
@@ -11,7 +14,7 @@ export class SongDraft {
   /** @param song the song's repository, branch and path, separated by slashes */
   constructor(song: string, published: SongFile) {
     this.published = published;
-    this.#unsaved = new Stored<SongFile | null>(`unsaved/${song}`, null);
+    this.#unsaved = new Stored<SongFile | null>(UNSAVED + song, null);
   }
 
   get markdown() {
@@ -40,5 +43,18 @@ export class SongDraft {
     this.published = saved;
     this.#unsaved.value = null;
     this.markdown = markdown;
+  }
+}
+
+/** Keeps unsaved changes when their songs, or a folder they're in, move. */
+export function moveDrafts(from: string, to: string) {
+  const old = UNSAVED + from;
+  for (const key of Object.keys(localStorage)) {
+    if (!isWithin(key, old)) continue;
+    localStorage.setItem(
+      UNSAVED + to + key.slice(old.length),
+      localStorage.getItem(key)!,
+    );
+    localStorage.removeItem(key);
   }
 }
