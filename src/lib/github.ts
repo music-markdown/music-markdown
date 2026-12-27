@@ -186,6 +186,11 @@ export interface TreeItem {
   type: "blob" | "tree" | "commit";
   /** Identifies the content, so it's the same for the same text. */
   sha: string;
+  /**
+   * Set on a symbolic link. Its text is the path it points to, which `target`
+   * holds once that's been downloaded.
+   */
+  link?: { sha: string; target?: string };
 }
 
 /** Fetches everything in a branch or commit, at any depth. */
@@ -193,12 +198,17 @@ export async function fetchTree(
   repo: string,
   ref: string,
 ): Promise<TreeItem[]> {
-  const { tree } = await getJson<{ tree: TreeItem[] }>(
-    `/repos/${repo}/git/trees/${encodeURIComponent(ref)}?recursive=1`,
-    repo,
+  const { tree } = await getJson<{
+    tree: { path: string; mode: string; type: TreeItem["type"]; sha: string }[];
+  }>(`/repos/${repo}/git/trees/${encodeURIComponent(ref)}?recursive=1`, repo);
+  return tree.map(({ path, mode, type, sha }) =>
+    mode === SYMBOLIC_LINK
+      ? { path, type, sha, link: { sha } }
+      : { path, type, sha },
   );
-  return tree.map(({ path, type, sha }) => ({ path, type, sha }));
 }
+
+const SYMBOLIC_LINK = "120000";
 
 export function isSong({ path, type }: TreeItem) {
   return type === "blob" && /\.md$/i.test(path);

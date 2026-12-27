@@ -140,9 +140,16 @@ async function download(repo: string): Promise<void> {
   const { branch, isPrivate } = await fetchRepo(repo);
   const commit = await fetchCommit(repo, branch);
   const items =
-    before?.commit === commit ? before.items : await fetchTree(repo, commit);
+    before?.commit === commit
+      ? before.items
+      : await followLinks(
+          await fetchTree(repo, commit),
+          before?.items ?? [],
+          (link) => downloadSong(repo, { isPrivate, commit, ...link }),
+        );
 
-  const songs = items.filter(isSong);
+  // A link's own text is only the path it points to.
+  const songs = items.filter((item) => isSong(item) && !item.link);
   const held = await savedShas(repo);
   const missing = songs.filter(({ sha }) => !held.has(sha));
   const downloadMissing = async () => {
@@ -161,6 +168,63 @@ async function download(repo: string): Promise<void> {
   setSaved(repo, { branch, commit, isPrivate, items });
   const wanted = new Set(songs.map(({ sha }) => sha));
   for (const sha of held) if (!wanted.has(sha)) await deleteSong(repo, sha);
+}
+
+/** Links can point to links, up to this many times. */
+const MOST_LINKS_FOLLOWED = 8;
+
+/**
+ * Gives each symbolic link the sha of the file it points to, so it opens as
+ * that file. A link to something that isn't in the tree keeps its own sha, and
+ * opens from GitHub. Where they're already known, links' targets are taken from
+ * the items of before, so only new or changed links are downloaded.
+ */
+async function followLinks(
+  items: TreeItem[],
+  before: TreeItem[],
+  readLink: (link: { path: string; sha: string }) => Promise<string>,
+): Promise<TreeItem[]> {
+  const known = new Map(
+    before.flatMap(({ link }) =>
+      link?.target ? [[link.sha, link.target]] : [],
+    ),
+  );
+  const links = await Promise.all(
+    items.map(async (item) => {
+      const { link } = item;
+      if (!link) return item;
+      const target =
+        known.get(link.sha) ??
+        (await readLink({ path: item.path, sha: link.sha })).trim();
+      return { ...item, link: { sha: link.sha, target } };
+    }),
+  );
+  const byPath = new Map(links.map((item) => [item.path, item]));
+  return links.map((item) => {
+    let found: TreeItem | undefined = item;
+    for (let i = 0; found?.link && i < MOST_LINKS_FOLLOWED; i++) {
+      const path = joinPath(parentOf(found.path), found.link.target!);
+      found = path === undefined ? undefined : byPath.get(path);
+    }
+    return found && !found.link && found.type === "blob"
+      ? { ...item, sha: found.sha }
+      : item;
+  });
+}
+
+/**
+ * Joins a path, which may use "." and "..", to the folder it's relative to.
+ * There's no path if it leaves the repository.
+ */
+function joinPath(folder: string, path: string) {
+  if (path.startsWith("/")) return undefined;
+  const names: string[] = [];
+  for (const name of `${folder}/${path}`.split("/")) {
+    if (name === "..") {
+      if (!names.pop()) return undefined;
+    } else if (name && name !== ".") names.push(name);
+  }
+  return names.join("/");
 }
 
 function mayKeep(repo: string, isPrivate = false) {
