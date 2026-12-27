@@ -111,16 +111,17 @@ export async function publishSong(
   return { markdown, sha };
 }
 
-/** Renames a song or folder, on GitHub and on this device if it's there. */
-export async function renameFiles(
+/**
+ * Moves or renames a song or folder, on GitHub and on this device if it's there.
+ * Returns the closest folder left to the one it was in.
+ */
+export async function moveFiles(
   repo: string,
   branch: string,
   from: string,
-  name: string,
-) {
-  const folder = parentOf(from);
-  const to = folder ? `${folder}/${name}` : name;
-  await changeFiles({ repo, branch, from, to });
+  to: string,
+): Promise<string> {
+  const paths = await changeFiles({ repo, branch, from, to });
   updateSaved(repo, branch, (item) =>
     isWithin(item.path, from)
       ? { ...item, path: to + item.path.slice(from.length) }
@@ -129,11 +130,12 @@ export async function renameFiles(
   const branchPath = `${repo}/${branch}`;
   moveSongPrefs(`${branchPath}/${from}`, `${branchPath}/${to}`);
   moveDrafts(`${branchPath}/${from}`, `${branchPath}/${to}`);
+  return closestFolder(paths, parentOf(from));
 }
 
 /**
  * Deletes a song or folder, on GitHub and on this device if it's there. Returns
- * the closest folder that's left, as GitHub has no empty ones.
+ * the closest folder left to the one it was in.
  */
 export async function deleteFiles(
   repo: string,
@@ -144,11 +146,14 @@ export async function deleteFiles(
   updateSaved(repo, branch, (item) =>
     isWithin(item.path, path) ? undefined : item,
   );
-  let folder = parentOf(path);
-  while (folder && !paths.some((left) => isWithin(left, folder))) {
-    folder = parentOf(folder);
-  }
-  return folder;
+  return closestFolder(paths, parentOf(path));
+}
+
+/** Finds the folder, or the closest one around it, as GitHub has no empty ones. */
+function closestFolder(paths: string[], folder: string): string {
+  return !folder || paths.some((path) => isWithin(path, folder))
+    ? folder
+    : closestFolder(paths, parentOf(folder));
 }
 
 function updateSaved(

@@ -111,7 +111,7 @@ interface Change {
 }
 
 /**
- * Renames or deletes a song, or everything in a folder, in one commit. Returns
+ * Moves, renames or deletes a song, or everything in a folder, in one commit. Returns
  * the paths of the files there are afterwards.
  */
 export async function changeFiles({
@@ -163,7 +163,7 @@ export async function changeFiles({
       message:
         to === undefined
           ? `Music Markdown deleted ${from}`
-          : `Music Markdown renamed ${from} to ${to}`,
+          : `Music Markdown moved ${from} to ${to}`,
       tree: newTree.sha,
       parents: [commit.sha],
     },

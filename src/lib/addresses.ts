@@ -19,6 +19,10 @@ export function parentOf(path: string) {
   return path.split("/").slice(0, -1).join("/");
 }
 
+export function pathIn(folder: string, name: string) {
+  return folder ? `${folder}/${name}` : name;
+}
+
 /** Whether a path is a file or folder, or is somewhere in it. */
 export function isWithin(path: string, folder: string) {
   return path === folder || path.startsWith(`${folder}/`);
