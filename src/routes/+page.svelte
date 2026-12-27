@@ -7,7 +7,6 @@
   import { fetchRepo, isSong } from "#lib/github.js";
   import { isSyncing, savedRepo } from "#lib/library.svelte.js";
   import { parseRepo, repos } from "#lib/repos.svelte.js";
-  import { gitHubToken } from "#lib/settings.svelte.js";
   import { APP_TITLE } from "#lib/song-title.js";
   import { BookMarked, Plus, Trash2 } from "@lucide/svelte";
   import {
@@ -53,7 +52,7 @@
     if (!repo) return add(text, "That isn't a GitHub repository.");
     if (repos.value.includes(repo)) return;
     try {
-      await fetchRepo(repo, gitHubToken.value);
+      await fetchRepo(repo);
     } catch (error) {
       return add(text, (error as Error).message);
     }
@@ -107,7 +106,7 @@
           onclick={() => remove(repo)}
         />
       {/snippet}
-      {#await savedRepo(repo) ?? fetchRepo(repo, gitHubToken.value)}
+      {#await savedRepo(repo) ?? fetchRepo(repo)}
         <ListItem {leading} {trailing}>{repo}</ListItem>
       {:then { branch }}
         <ListItem

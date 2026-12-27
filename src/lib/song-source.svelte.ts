@@ -1,7 +1,7 @@
 import { untrack } from "svelte";
+import { currentAccount } from "./account.svelte.js";
 import type { SongFile } from "./github.js";
 import { openSong, savedSha } from "./library.svelte.js";
-import { gitHubToken } from "./settings.svelte.js";
 
 interface Address {
   repo: string;
@@ -27,7 +27,7 @@ export class SongSource {
     $effect(() => {
       const { repo, branch, path } = address();
       void version;
-      void gitHubToken.value;
+      void currentAccount();
       const song = `${repo}/${branch}/${path}`;
       if (song !== this.#shown) {
         this.#shown = song;

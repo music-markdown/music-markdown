@@ -12,7 +12,9 @@
   import RepoCommands from "#lib/components/repo-commands.svelte";
   import SongSearch from "#lib/components/song-search.svelte";
   import Toolbar from "#lib/components/toolbar.svelte";
-  import { fetchFolder } from "#lib/github.js";
+  import { AccessError, fetchFolder } from "#lib/github.js";
+  import { currentAccount, isLoggedIn } from "#lib/account.svelte.js";
+  import { offerLogin, offerRepositories } from "#lib/offers.js";
   import {
     folderItems,
     publishSong,
@@ -20,7 +22,6 @@
     syncRepo,
   } from "#lib/library.svelte.js";
   import { repos } from "#lib/repos.svelte.js";
-  import { gitHubToken } from "#lib/settings.svelte.js";
   import { getPageTitle } from "#lib/song-title.js";
   import {
     ArrowLeft,
@@ -57,9 +58,7 @@
   const saved = $derived(savedBranch(repo, branch));
   const savedItems = $derived(saved && folderItems(saved, path));
   let items = $derived(
-    savedItems?.length
-      ? savedItems
-      : fetchFolder(repo, branch, path, gitHubToken.value),
+    savedItems?.length ? savedItems : fetchFolder(repo, branch, path),
   );
 
   let search: SongSearch;
@@ -108,12 +107,12 @@
       toasts.show({ message: "Songs are up to date" });
       return;
     }
-    items = fetchFolder(repo, branch, path, gitHubToken.value);
+    items = fetchFolder(repo, branch, path);
     search.refresh();
   }
 
   async function create(value = "", problem = "") {
-    if (!gitHubToken.value) return commands.registry.call("token");
+    if (!currentAccount()) return offerLogin(toasts);
     const text = await dialogs.prompt({
       title: "New song",
       message: problem || `Name the song. It will be added to ${title}.`,
@@ -134,6 +133,9 @@
         markdown: `---\n---\n\n# ${name}\n`,
       });
     } catch (error) {
+      if (error instanceof AccessError && isLoggedIn()) {
+        return offerRepositories(toasts, repo);
+      }
       return create(text, (error as Error).message);
     }
     goto(editorAddress(repo, branch, path));

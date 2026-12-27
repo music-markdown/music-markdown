@@ -3,9 +3,15 @@
   import { songAddress } from "#lib/addresses.js";
   import { getCommands } from "#lib/commands.svelte.js";
   import asciiTabConvert from "#lib/asciitab.js";
-  import { ConflictError, fetchSong, type SongFile } from "#lib/github.js";
+  import { currentAccount, isLoggedIn } from "#lib/account.svelte.js";
+  import {
+    AccessError,
+    ConflictError,
+    fetchSong,
+    type SongFile,
+  } from "#lib/github.js";
+  import { offerLogin, offerRepositories } from "#lib/offers.js";
   import { publishSong } from "#lib/library.svelte.js";
-  import { gitHubToken } from "#lib/settings.svelte.js";
   import { SongDraft } from "#lib/song-draft.svelte.js";
   import { songPrefs } from "#lib/song-prefs.svelte.js";
   import { getPageTitle, getSongTitle } from "#lib/song-title.js";
@@ -102,7 +108,7 @@
   }
 
   async function save() {
-    if (!gitHubToken.value) return commands.registry.call("token");
+    if (!currentAccount()) return offerLogin(toasts);
     const { markdown } = draft;
     saving = true;
     try {
@@ -110,14 +116,12 @@
       draft.markSaved(await publishSong(repo, branch, path, { markdown, sha }));
       toasts.show({ message: "Saved to GitHub" });
     } catch (error) {
+      if (error instanceof AccessError && isLoggedIn()) {
+        return offerRepositories(toasts, repo);
+      }
       toasts.show({ message: (error as Error).message });
       if (error instanceof ConflictError) {
-        draft.published = await fetchSong(
-          repo,
-          branch,
-          path,
-          gitHubToken.value,
-        );
+        draft.published = await fetchSong(repo, branch, path);
       }
     } finally {
       saving = false;

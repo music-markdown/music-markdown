@@ -3,7 +3,6 @@ import {
   ConflictError,
   fetchFolder,
   fetchSong,
-  gitHubApiFetch,
   isValidGithubToken,
   saveSong,
 } from "./github.js";
@@ -75,14 +74,6 @@ describe("GitHub API", () => {
     expect(isValidGithubToken(token)).toEqual(false);
   });
 
-  test("gitHubApiFetch attaches token when it is provided", async () => {
-    const expectedToken = "music-markdown-github-token";
-    fetch.mockResolvedValue(new Response());
-    await gitHubApiFetch("/some/path", { gitHubToken: expectedToken });
-    const request = fetch.mock.calls[0][0] as Request;
-    expect(request.headers.get("Authorization")).toContain(expectedToken);
-  });
-
   test("fetchSong decodes the song, whatever its name and language", async () => {
     fetch.mockResolvedValue(
       Response.json({
@@ -92,7 +83,7 @@ describe("GitHub API", () => {
       }),
     );
     await expect(
-      fetchSong("o/r", "main", "Rock & Roll/Who? #1.md", ""),
+      fetchSong("o/r", "main", "Rock & Roll/Who? #1.md"),
     ).resolves.toEqual({ markdown: "# 海阔天空", sha: "1" });
     const { url } = fetch.mock.calls[0][0] as Request;
     expect(new URL(url).pathname).toEqual(
@@ -102,7 +93,7 @@ describe("GitHub API", () => {
 
   test("fetchSong explains a missing song", async () => {
     fetch.mockResolvedValue(new Response("{}", { status: 404 }));
-    await expect(fetchSong("o/r", "main", "a.md", "")).rejects.toThrow(
+    await expect(fetchSong("o/r", "main", "a.md")).rejects.toThrow(
       /wasn't found/,
     );
   });
@@ -110,7 +101,7 @@ describe("GitHub API", () => {
   test("saveSong replaces the version it was given and returns the new one", async () => {
     fetch.mockResolvedValue(Response.json({ content: { sha: "2" } }));
     await expect(
-      saveSong("o/r", "main", "a.md", { markdown: "# 海", sha: "1" }, "token"),
+      saveSong("o/r", "main", "a.md", { markdown: "# 海", sha: "1" }),
     ).resolves.toEqual("2");
     const body = await (fetch.mock.calls[0][0] as Request).json();
     expect(body).toMatchObject({ branch: "main", sha: "1" });
@@ -123,7 +114,7 @@ describe("GitHub API", () => {
   ])("saveSong won't overwrite %s", async (_, status, sha) => {
     fetch.mockResolvedValue(new Response("{}", { status }));
     await expect(
-      saveSong("o/r", "main", "a.md", { markdown: "", sha }, "token"),
+      saveSong("o/r", "main", "a.md", { markdown: "", sha }),
     ).rejects.toThrow(ConflictError);
   });
 
@@ -136,7 +127,7 @@ describe("GitHub API", () => {
         { name: "Folk", type: "dir" },
       ]),
     );
-    const items = await fetchFolder("o/r", "main", "", "");
+    const items = await fetchFolder("o/r", "main", "");
     expect(items.map(({ name }) => name)).toEqual([
       "Folk",
       "Zydeco",

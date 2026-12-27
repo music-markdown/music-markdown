@@ -4,9 +4,13 @@
   "compatibility_date": "2026-11-01",
   "workers_dev": true,
   "routes": [{ "pattern": "musicmd.app", "custom_domain": true }],
+  "main": "src/worker/index.ts",
+  "vars": { "GITHUB_CLIENT_ID": "Iv23li2PNfRbLOR7RoNN" },
+  "secrets": { "required": ["GITHUB_CLIENT_SECRET"] },
   "previews": {},
   "assets": {
     "directory": "build",
     "not_found_handling": "single-page-application",
+    "run_worker_first": ["/auth/*"],
   },
 }

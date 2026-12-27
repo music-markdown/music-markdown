@@ -50,14 +50,19 @@ To use Music Markdown, you will need:
 
 Note: You can use our `music-markdown/almost-in-time` to try out the web app, but be aware that you will not be able to add or edit files in this repository.
 
-#### Enabling Write Access
+#### Saving Songs and Opening Private Repositories
 
-Currently, Music Markdown uses GitHub tokens to gain access to write to GitHub repositories.
+1. Go to [Music Markdown](https://musicmd.app).
+1. Click **⋮** in the top right, then **Log in with GitHub**.
+1. Click **⋮** again, then **Choose repositories**, and pick the ones you want to use. Music Markdown can only read and change files in those.
+
+For a private repository that belongs to someone else, ask them to install the [MusicMD App](https://github.com/apps/musicmd-app), or use a GitHub token.
+
+##### Using a GitHub Token Instead
 
 **Warning: GitHub tokens are very sensitive. If someone gains access to your GitHub token, they will gain write access to any repository that you have access to. Furthermore, Music Markdown stores the token in plain text in your browser's local storage. Please be cautious if you decide to use this feature.**
 
-1. Go to [Music Markdown](https://musicmd.app).
-1. Click **⋮** in the top right, then **GitHub token**.
+1. Click **⋮** in the top right, then **Use a token instead**.
 1. Click **Create one on GitHub**.
 1. Scroll to the bottom and click **Generate token**.
 1. Copy the token, paste it into Music Markdown, and click **Save**.
@@ -211,6 +216,8 @@ To get started developing for Music Markdown, do the standard stuff:
    ```bash
    pnpm dev
    ```
+
+Logging in with GitHub doesn't work on the dev server. To try it, put the GitHub App's client secret in `.dev.vars` as `GITHUB_CLIENT_SECRET=…`, then run `pnpm build` and `pnpm preview`.
 
 ### Recommended Plugins for Visual Studio Code
 

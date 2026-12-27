@@ -1,4 +1,5 @@
 import { SvelteMap } from "svelte/reactivity";
+import { mayKeepPrivateSongs } from "./account.svelte.js";
 import { parentOf } from "./addresses.js";
 import {
   downloadSong,
@@ -23,7 +24,6 @@ import {
   savedShas,
   writeSong,
 } from "./saved-songs.js";
-import { gitHubToken } from "./settings.svelte.js";
 import { Stored } from "./stored.svelte.js";
 
 /** The default branch of an added repository, whose songs are on this device. */
@@ -80,7 +80,7 @@ export async function openSong(
   const markdown = sha && (await readSong(repo, sha));
   return sha && markdown !== undefined
     ? { markdown, sha }
-    : fetchSong(repo, branch, path, gitHubToken.value);
+    : fetchSong(repo, branch, path);
 }
 
 /** Saves a song to GitHub, and on this device if its repository is. */
@@ -91,7 +91,7 @@ export async function publishSong(
   song: { markdown: string; sha?: string },
 ): Promise<SongFile> {
   const { markdown } = song;
-  const sha = await saveSong(repo, branch, path, song, gitHubToken.value);
+  const sha = await saveSong(repo, branch, path, song);
   if (savedBranch(repo, branch)) {
     await writeSong(repo, sha, markdown);
     const saved = savedRepo(repo);
@@ -110,7 +110,7 @@ export async function publishSong(
 
 /**
  * Brings every added repository up to date, and deletes the songs of those that
- * were removed or need a token that's gone. Rejects with the first problem,
+ * were removed or are private when nobody is logged in. Rejects with the first problem,
  * once the others are done.
  */
 export async function syncLibrary() {
@@ -136,14 +136,11 @@ export function syncRepo(repo: string): Promise<void> {
 }
 
 async function download(repo: string): Promise<void> {
-  const token = gitHubToken.value;
   const before = savedRepo(repo);
-  const { branch, isPrivate } = await fetchRepo(repo, token);
-  const commit = await fetchCommit(repo, branch, token);
+  const { branch, isPrivate } = await fetchRepo(repo);
+  const commit = await fetchCommit(repo, branch);
   const items =
-    before?.commit === commit
-      ? before.items
-      : await fetchTree(repo, commit, token);
+    before?.commit === commit ? before.items : await fetchTree(repo, commit);
 
   const songs = items.filter(isSong);
   const held = await savedShas(repo);
@@ -151,7 +148,7 @@ async function download(repo: string): Promise<void> {
   const downloadMissing = async () => {
     for (let song; (song = missing.shift());) {
       const source = { isPrivate, commit, ...song };
-      const markdown = await downloadSong(repo, source, token);
+      const markdown = await downloadSong(repo, source);
       await writeSong(repo, song.sha, markdown);
     }
   };
@@ -167,7 +164,7 @@ async function download(repo: string): Promise<void> {
 }
 
 function mayKeep(repo: string, isPrivate = false) {
-  return repos.value.includes(repo) && (!isPrivate || !!gitHubToken.value);
+  return repos.value.includes(repo) && (!isPrivate || mayKeepPrivateSongs());
 }
 
 async function forget(repo: string) {
