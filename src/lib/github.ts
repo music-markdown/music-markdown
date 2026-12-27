@@ -1,6 +1,6 @@
 import { Base64 } from "js-base64";
 import { accessToken, currentAccount } from "./account.svelte.js";
-import { encodePath } from "./addresses.js";
+import { encodePath, isWithin } from "./addresses.js";
 
 const GITHUB_API_URL = "https://api.github.com";
 const GITHUB_RAW_URL = "https://raw.githubusercontent.com";
@@ -101,6 +101,103 @@ export async function saveSong(
   throw new Error(`GitHub couldn't save ${path} (${response.status}).`);
 }
 
+interface Change {
+  repo: string;
+  branch: string;
+  /** The song or folder to change. */
+  from: string;
+  /** Its new path, or undefined to delete it. */
+  to?: string;
+}
+
+/**
+ * Renames or deletes a song, or everything in a folder, in one commit. Returns
+ * the paths of the files there are afterwards.
+ */
+export async function changeFiles({
+  repo,
+  branch,
+  from,
+  to,
+}: Change): Promise<string[]> {
+  const git = `/repos/${repo}/git`;
+  const { commit } = await getJson<{
+    commit: { sha: string; commit: { tree: { sha: string } } };
+  }>(`/repos/${repo}/branches/${encodeURIComponent(branch)}`, repo);
+  const base = commit.commit.tree.sha;
+  const { tree } = await getJson<{ tree: GitHubTreeItem[] }>(
+    `${git}/trees/${base}?recursive=1`,
+    repo,
+  );
+
+  const files = tree.filter(({ type }) => type !== "tree");
+  const changed = files.filter(({ path }) => isWithin(path, from));
+  if (!changed.length) throw new Error(`${from} is no longer on GitHub.`);
+  const kept = files.filter((file) => !changed.includes(file));
+  if (to !== undefined && kept.some(({ path }) => isWithin(path, to))) {
+    throw new ConflictError(`${to} already exists.`);
+  }
+  const removed = changed.map((file) => ({ ...file, sha: null }));
+  const added =
+    to === undefined
+      ? []
+      : changed.map((file) => ({
+          ...file,
+          path: to + file.path.slice(from.length),
+        }));
+
+  const newTree = await send<{ sha: string }>(repo, "POST", `${git}/trees`, {
+    base_tree: base,
+    tree: [...removed, ...added].map(({ path, mode, type, sha }) => ({
+      path,
+      mode,
+      type,
+      sha,
+    })),
+  });
+  const newCommit = await send<{ sha: string }>(
+    repo,
+    "POST",
+    `${git}/commits`,
+    {
+      message:
+        to === undefined
+          ? `Music Markdown deleted ${from}`
+          : `Music Markdown renamed ${from} to ${to}`,
+      tree: newTree.sha,
+      parents: [commit.sha],
+    },
+  );
+  await send(repo, "PATCH", `${git}/refs/heads/${encodePath(branch)}`, {
+    sha: newCommit.sha,
+  });
+  return [...kept, ...added].map(({ path }) => path);
+}
+
+async function send<T>(
+  repo: string,
+  method: string,
+  path: string,
+  body: object,
+): Promise<T> {
+  const response = await gitHubApiFetch(path, {
+    method,
+    body: JSON.stringify(body),
+  });
+  if (response.ok) return response.json();
+  switch (response.status) {
+    case 401:
+      throw new Error(explain(401, repo));
+    case 403:
+    case 404:
+      throw new AccessError(`You can't save to ${repo}.`);
+    default:
+      throw new Error(
+        `GitHub couldn't make the change (${response.status}). If someone else has just changed ${repo}, try again.`,
+      );
+  }
+}
+
 /** Fetches a repository's default branch, and whether it's private. */
 export async function fetchRepo(repo: string) {
   const found = await getJson<{ default_branch: string; private: boolean }>(
@@ -193,14 +290,22 @@ export interface TreeItem {
   link?: { sha: string; target?: string };
 }
 
+type GitHubTreeItem = {
+  path: string;
+  mode: string;
+  type: TreeItem["type"];
+  sha: string;
+};
+
 /** Fetches everything in a branch or commit, at any depth. */
 export async function fetchTree(
   repo: string,
   ref: string,
 ): Promise<TreeItem[]> {
-  const { tree } = await getJson<{
-    tree: { path: string; mode: string; type: TreeItem["type"]; sha: string }[];
-  }>(`/repos/${repo}/git/trees/${encodeURIComponent(ref)}?recursive=1`, repo);
+  const { tree } = await getJson<{ tree: GitHubTreeItem[] }>(
+    `/repos/${repo}/git/trees/${encodeURIComponent(ref)}?recursive=1`,
+    repo,
+  );
   return tree.map(({ path, mode, type, sha }) =>
     mode === SYMBOLIC_LINK
       ? { path, type, sha, link: { sha } }

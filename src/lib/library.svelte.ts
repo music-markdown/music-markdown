@@ -1,7 +1,8 @@
 import { SvelteMap } from "svelte/reactivity";
 import { mayKeepPrivateSongs } from "./account.svelte.js";
-import { parentOf } from "./addresses.js";
+import { isWithin, parentOf } from "./addresses.js";
 import {
+  changeFiles,
   downloadSong,
   fetchCommit,
   fetchRepo,
@@ -24,6 +25,8 @@ import {
   savedShas,
   writeSong,
 } from "./saved-songs.js";
+import { moveDrafts } from "./song-draft.svelte.js";
+import { moveSongPrefs } from "./song-prefs.svelte.js";
 import { Stored } from "./stored.svelte.js";
 
 /** The default branch of an added repository, whose songs are on this device. */
@@ -101,11 +104,79 @@ export async function publishSong(
       // other people made before this one.
       setSaved(repo, {
         ...saved,
-        items: [...others, { path, type: "blob", sha }],
+        items: withFolders([...others, { path, type: "blob", sha }]),
       });
     }
   }
   return { markdown, sha };
+}
+
+/** Renames a song or folder, on GitHub and on this device if it's there. */
+export async function renameFiles(
+  repo: string,
+  branch: string,
+  from: string,
+  name: string,
+) {
+  const folder = parentOf(from);
+  const to = folder ? `${folder}/${name}` : name;
+  await changeFiles({ repo, branch, from, to });
+  updateSaved(repo, branch, (item) =>
+    isWithin(item.path, from)
+      ? { ...item, path: to + item.path.slice(from.length) }
+      : item,
+  );
+  const branchPath = `${repo}/${branch}`;
+  moveSongPrefs(`${branchPath}/${from}`, `${branchPath}/${to}`);
+  moveDrafts(`${branchPath}/${from}`, `${branchPath}/${to}`);
+}
+
+/**
+ * Deletes a song or folder, on GitHub and on this device if it's there. Returns
+ * the closest folder that's left, as GitHub has no empty ones.
+ */
+export async function deleteFiles(
+  repo: string,
+  branch: string,
+  path: string,
+): Promise<string> {
+  const paths = await changeFiles({ repo, branch, from: path });
+  updateSaved(repo, branch, (item) =>
+    isWithin(item.path, path) ? undefined : item,
+  );
+  let folder = parentOf(path);
+  while (folder && !paths.some((left) => isWithin(left, folder))) {
+    folder = parentOf(folder);
+  }
+  return folder;
+}
+
+function updateSaved(
+  repo: string,
+  branch: string,
+  update: (file: TreeItem) => TreeItem | undefined,
+) {
+  const saved = savedBranch(repo, branch);
+  if (!saved) return;
+  const items = withFolders(
+    saved.items.map(update).filter((item) => item !== undefined),
+  );
+  setSaved(repo, { ...saved, items });
+}
+
+/** The files among the items, and the folders that hold them. */
+function withFolders(items: TreeItem[]): TreeItem[] {
+  const files = items.filter(({ type }) => type !== "tree");
+  const folders = new Set(files.flatMap(({ path }) => foldersOf(path)));
+  return [
+    ...[...folders].map((path) => ({ path, type: "tree" as const, sha: "" })),
+    ...files,
+  ];
+}
+
+function foldersOf(path: string): string[] {
+  const folder = parentOf(path);
+  return folder ? [folder, ...foldersOf(folder)] : [];
 }
 
 /**

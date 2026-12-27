@@ -19,6 +19,18 @@ export function parentOf(path: string) {
   return path.split("/").slice(0, -1).join("/");
 }
 
+/** Whether a path is a file or folder, or is somewhere in it. */
+export function isWithin(path: string, folder: string) {
+  return path === folder || path.startsWith(`${folder}/`);
+}
+
+export const NAME_RULE =
+  "A name can't be empty, only dots, or contain any of < > : \" / \\ | ? *";
+
+export function isValidName(name: string) {
+  return /^(?!\.+$)[^<>:"/\\|?*]+$/.test(name);
+}
+
 /** Escapes a path's names but not the slashes between them. */
 export function encodePath(path: string) {
   return path.split("/").map(encodeURIComponent).join("/");

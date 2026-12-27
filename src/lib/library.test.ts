@@ -1,7 +1,9 @@
 import { Base64 } from "js-base64";
 import { isSong } from "./github.js";
 import {
+  deleteFiles,
   folderItems,
+  renameFiles,
   openSong,
   publishSong,
   savedRepo,
@@ -9,6 +11,8 @@ import {
 } from "./library.svelte.js";
 import { repos } from "./repos.svelte.js";
 import { gitHubToken } from "./settings.svelte.js";
+import { SongDraft } from "./song-draft.svelte.js";
+import { setSongPrefs, songPrefs } from "./song-prefs.svelte.js";
 
 type Files = Record<string, string>;
 
@@ -19,6 +23,7 @@ let gitHub: Record<
 >;
 let online: boolean;
 let downloads: string[];
+let changes: { path: string; mode: string; sha: string | null }[];
 let beforeDownload: () => Promise<unknown> | undefined;
 
 const shaOf = (text: string) => Base64.encodeURI(text);
@@ -48,8 +53,19 @@ async function answer(request: Request): Promise<Response> {
     case undefined:
       return Response.json({ default_branch: "main", private: repo.isPrivate });
     case "branches":
-      return Response.json({ commit: { sha: `commit-${repo.commit}` } });
+      return Response.json({
+        commit: {
+          sha: `commit-${repo.commit}`,
+          commit: { tree: { sha: `tree-${repo.commit}` } },
+        },
+      });
     case "git": {
+      if (request.method !== "GET") {
+        const body = await request.json();
+        if (rest[1] === "trees") changes = body.tree;
+        if (rest[1] === "refs") applyChanges(repo);
+        return Response.json({ sha: "new" });
+      }
       if (rest[1] === "blobs") {
         downloads.push(rest[2]);
         return Response.json({
@@ -88,6 +104,17 @@ async function answer(request: Request): Promise<Response> {
     }
   }
   return missing;
+}
+
+/** Like GitHub, a change without a sha deletes its file. */
+function applyChanges(repo: (typeof gitHub)[string]) {
+  const links = (repo.links ??= {});
+  for (const { path, mode, sha } of changes) {
+    const files = mode === "120000" ? links : repo.files;
+    if (sha === null) delete files[path];
+    else files[path] = Base64.decode(sha);
+  }
+  repo.commit++;
 }
 
 /** jsdom has no Cache Storage. */
@@ -231,6 +258,58 @@ describe("songs of added repositories", () => {
     await publishSong("o/public", "main", "a.md", { markdown: "# Mine" });
     await syncLibrary();
     expect(await open("o/public", "Folk/b.md")).toEqual("# B2");
+  });
+
+  const listed = (folder = "") =>
+    folderItems(savedRepo("o/public")!, folder).map(({ name }) => name);
+
+  it("are renamed, with their settings and unsaved changes", async () => {
+    setSongPrefs("o/public/main/Folk/b.md", { zoom: 2 });
+    const published = { markdown: "# 海", sha: "1" };
+    new SongDraft("o/public/main/Folk/b.md", published).markdown = "# Draft";
+
+    await renameFiles("o/public", "main", "Folk/b.md", "c.md");
+    expect(gitHub["o/public"].files).toEqual({
+      "a.md": "# A",
+      "Folk/c.md": "# 海",
+      LICENSE: "MIT",
+    });
+    online = false;
+    expect(listed("Folk")).toEqual(["c.md"]);
+    expect(await open("o/public", "Folk/c.md")).toEqual("# 海");
+    expect(songPrefs("o/public/main/Folk/c.md").zoom).toEqual(2);
+    expect(
+      new SongDraft("o/public/main/Folk/c.md", published).markdown,
+    ).toEqual("# Draft");
+  });
+
+  it("follow their folder's new name, leaving similar names alone", async () => {
+    Object.assign(gitHub["o/public"], {
+      commit: 2,
+      files: { "Folk/b.md": "# B", "Folk/Old/c.md": "# C", "Folk.md": "# F" },
+      links: { "Folk/link.md": "b.md" },
+    });
+    await syncLibrary();
+    await renameFiles("o/public", "main", "Folk", "Irish");
+    expect(gitHub["o/public"]).toMatchObject({
+      files: { "Irish/b.md": "# B", "Irish/Old/c.md": "# C", "Folk.md": "# F" },
+      links: { "Irish/link.md": "b.md" },
+    });
+    expect(listed()).toEqual(["Irish", "Folk.md"]);
+    expect(listed("Irish")).toEqual(["Old", "b.md", "link.md"]);
+  });
+
+  it("don't take the name of another song or folder", async () => {
+    await expect(
+      renameFiles("o/public", "main", "a.md", "Folk"),
+    ).rejects.toThrow(/already exists/);
+    expect(gitHub["o/public"].files["a.md"]).toEqual("# A");
+  });
+
+  it("are deleted, along with folders that are left empty", async () => {
+    expect(await deleteFiles("o/public", "main", "Folk/b.md")).toEqual("");
+    expect(gitHub["o/public"].files).toEqual({ "a.md": "# A", LICENSE: "MIT" });
+    expect(listed()).toEqual(["a.md", "LICENSE"]);
   });
 });
 

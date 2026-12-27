@@ -3,12 +3,15 @@
   import {
     editorAddress,
     folderAddress,
+    isValidName,
+    NAME_RULE,
     parentOf,
     repoAddress,
     songAddress,
   } from "#lib/addresses.js";
   import { getCommands } from "#lib/commands.svelte.js";
   import AppMenu from "#lib/components/app-menu.svelte";
+  import FileMenu from "#lib/components/file-menu.svelte";
   import RepoCommands from "#lib/components/repo-commands.svelte";
   import SongSearch from "#lib/components/song-search.svelte";
   import Toolbar from "#lib/components/toolbar.svelte";
@@ -107,6 +110,11 @@
       toasts.show({ message: "Songs are up to date" });
       return;
     }
+    reload();
+  }
+
+  function reload() {
+    if (saved) return;
     items = fetchFolder(repo, branch, path);
     search.refresh();
   }
@@ -115,22 +123,19 @@
     if (!currentAccount()) return offerLogin(toasts);
     const text = await dialogs.prompt({
       title: "New song",
-      message: problem || `Name the song. It will be added to ${title}.`,
+      message:
+        problem ||
+        `Name the song. It will be added to ${title}. To put it in a new folder, type the folder first, like Folk/Song.`,
       input: { value, placeholder: "Song name" },
       acceptText: "Create",
     });
     if (text === undefined) return;
-    const name = text.trim();
-    if (!/^[^<>:"/\\|?*]+$/.test(name)) {
-      return create(
-        text,
-        "A name can't be empty or contain any of < > : \" / \\ | ? *",
-      );
-    }
-    const path = [...folders, `${name}.md`].join("/");
+    const names = text.split("/").map((name) => name.trim());
+    if (!names.every(isValidName)) return create(text, NAME_RULE);
+    const path = `${[...folders, ...names].join("/")}.md`;
     try {
       await publishSong(repo, branch, path, {
-        markdown: `---\n---\n\n# ${name}\n`,
+        markdown: `---\n---\n\n# ${names.at(-1)}\n`,
       });
     } catch (error) {
       if (error instanceof AccessError && isLoggedIn()) {
@@ -170,18 +175,21 @@
     <LinearProgress aria-label="Loading" />
   {:then found}
     <List aria-label={title}>
-      {#each found as { name, path, type } (path)}
+      {#each found as item (item.path)}
         <ListItem
-          href={type === "dir"
-            ? folderAddress(repo, branch, path)
-            : songAddress(repo, branch, path)}
+          href={item.type === "dir"
+            ? folderAddress(repo, branch, item.path)
+            : songAddress(repo, branch, item.path)}
         >
           {#snippet leading()}
-            {#if type === "dir"}<Folder size={24} />{:else}<FileMusic
+            {#if item.type === "dir"}<Folder size={24} />{:else}<FileMusic
                 size={24}
               />{/if}
           {/snippet}
-          {type === "dir" ? name : name.replace(/\.md$/i, "")}
+          {#snippet trailing()}
+            <FileMenu {repo} {branch} {item} onchange={reload} />
+          {/snippet}
+          {item.type === "dir" ? item.name : item.name.replace(/\.md$/i, "")}
         </ListItem>
       {/each}
     </List>
