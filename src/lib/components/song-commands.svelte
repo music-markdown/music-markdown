@@ -8,10 +8,12 @@
     parentOf,
   } from "#lib/addresses.js";
   import { getCommands } from "#lib/commands.svelte.js";
-  import { layout, LAYOUT_LABELS, LAYOUTS } from "#lib/settings.svelte.js";
+  import { layout } from "#lib/settings.svelte.js";
   import {
     COLUMNS,
     DEFAULTS,
+    LAYOUT_LABELS,
+    layoutOf,
     ZOOM,
     type SongPrefs,
   } from "#lib/song-prefs.svelte.js";
@@ -131,29 +133,36 @@
       shortcut: new Shortcut({ key: "0" }),
       callback: () => onChange({ zoom: DEFAULTS.zoom }),
     }),
-    ...LAYOUTS.map(
-      (name) =>
-        new Action({
-          id: `layout.${name}`,
-          category: "Layout",
-          name: LAYOUT_LABELS[name],
-          icon: name === "scroll" ? ScrollText : BookOpen,
-          selected: () => layout.value === name,
-          callback: () => (layout.value = name),
-        }),
-    ),
-    ...(layout.value === "scroll" ? COLUMNS : []).map(
+    new Action({
+      id: "layout.scroll",
+      category: "Layout",
+      name: LAYOUT_LABELS.scroll,
+      icon: ScrollText,
+      shortcut: new Shortcut({ key: "1" }),
+      selected: () => layoutOf(prefs) === "scroll",
+      callback: () => onChange({ columns: 1 }),
+    }),
+    ...COLUMNS.map(
       (columns) =>
         new Action({
-          id: `columns.${columns}`,
-          category: "Columns",
-          name: columns === 1 ? "1 column" : `${columns} columns`,
+          id: `layout.columns.${columns}`,
+          category: "Layout",
+          name: `${columns} columns`,
           icon: Columns3,
           shortcut: new Shortcut({ key: `${columns}` }),
-          selected: () => prefs.columns === columns,
+          selected: () =>
+            layoutOf(prefs) === "columns" && prefs.columns === columns,
           callback: () => onChange({ columns }),
         }),
     ),
+    new Action({
+      id: "layout.halves",
+      category: "Layout",
+      name: LAYOUT_LABELS.halves,
+      icon: BookOpen,
+      selected: () => layoutOf(prefs) === "halves",
+      callback: () => (layout.value = "halves"),
+    }),
   ]);
 
   function zoomBy(step: number) {

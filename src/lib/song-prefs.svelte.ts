@@ -15,13 +15,22 @@ export const DEFAULTS: SongPrefs = {
   zoom: 1,
   speed: 12,
 };
-export const COLUMNS = [1, 2, 3, 4, 5, 6, 7, 8];
+export const COLUMNS = [2, 3, 4, 5, 6, 7, 8];
 export const ZOOM = { min: 0.25, max: 4 };
 export const SPEED = { min: 3, max: 48 };
 
-/** With more columns, the song isn't read straight down. */
-export function canAutoscroll({ columns }: SongPrefs) {
-  return layout.value === "scroll" && columns === 1;
+export const LAYOUTS = ["scroll", "columns", "halves"] as const;
+export type Layout = (typeof LAYOUTS)[number];
+
+export const LAYOUT_LABELS: Record<Layout, string> = {
+  scroll: "Scroll",
+  columns: "Columns",
+  halves: "Half pages",
+};
+
+export function layoutOf({ columns }: SongPrefs): Layout {
+  if (layout.value === "halves") return "halves";
+  return columns === 1 ? "scroll" : "columns";
 }
 
 const stored = new Stored<Record<string, Partial<SongPrefs>>>("songPrefs", {});
