@@ -14,7 +14,7 @@ type Files = Record<string, string>;
 /** Repositories on a stand-in for GitHub, whose shas are "sha of" the text. */
 let gitHub: Record<
   string,
-  { isPrivate: boolean; commit: number; files: Files }
+  { isPrivate: boolean; commit: number; files: Files; links?: Files }
 >;
 let online: boolean;
 let downloads: string[];
@@ -31,14 +31,15 @@ async function answer(request: Request): Promise<Response> {
   const repo = gitHub[`${owner}/${name}`];
   const missing = new Response("{}", { status: 404 });
   if (!repo) return missing;
-  const { files } = repo;
+  const { files, links = {} } = repo;
 
   if (isRaw) {
     if (repo.isPrivate) return missing;
     const path = rest.slice(1).join("/");
     downloads.push(path);
     await beforeDownload();
-    return new Response(files[path]);
+    // Like GitHub's file server, a link's text is the path it points to.
+    return new Response(links[path] ?? files[path]);
   }
   if (repo.isPrivate && !request.headers.has("Authorization")) return missing;
   const path = rest.slice(1).join("/");
@@ -59,10 +60,17 @@ async function answer(request: Request): Promise<Response> {
         .map((path) => ({ path: path.split("/")[0], type: "tree", sha: "" }));
       const songs = Object.entries(files).map(([path, text]) => ({
         path,
+        mode: "100644",
         type: "blob",
         sha: shaOf(text),
       }));
-      return Response.json({ tree: [...folders, ...songs] });
+      const symbolicLinks = Object.entries(links).map(([path, target]) => ({
+        path,
+        mode: "120000",
+        type: "blob",
+        sha: shaOf(target),
+      }));
+      return Response.json({ tree: [...folders, ...songs, ...symbolicLinks] });
     }
     case "contents": {
       if (request.method === "PUT") {
@@ -137,6 +145,38 @@ describe("songs of added repositories", () => {
     expect(await open("o/private", "p.md")).toEqual("# P");
     const items = folderItems(savedRepo("o/public")!, "");
     expect(items.map(({ name }) => name)).toEqual(["Folk", "a.md", "LICENSE"]);
+  });
+
+  it("open a symbolic link as the song it points to", async () => {
+    gitHub["o/public"].links = {
+      "Short.md": "a.md",
+      "Folk/up.md": "../a.md",
+      "Chain.md": "Short.md",
+      "Gone.md": "nowhere.md",
+      "Outside.md": "../a.md",
+    };
+    gitHub["o/public"].commit++;
+    await syncLibrary();
+    online = false;
+    expect(await open("o/public", "Short.md")).toEqual("# A");
+    expect(await open("o/public", "Folk/up.md")).toEqual("# A");
+    expect(await open("o/public", "Chain.md")).toEqual("# A");
+    // These aren't on the device, so they're opened from GitHub.
+    await expect(open("o/public", "Gone.md")).rejects.toThrow(/reached/);
+    await expect(open("o/public", "Outside.md")).rejects.toThrow(/reached/);
+  });
+
+  it("download a symbolic link only when it changes", async () => {
+    gitHub["o/public"].links = { "Short.md": "a.md" };
+    gitHub["o/public"].commit++;
+    await syncLibrary();
+    downloads = [];
+    gitHub["o/public"].files["a.md"] = "# A2";
+    gitHub["o/public"].commit++;
+    await syncLibrary();
+    expect(downloads).toEqual(["a.md"]);
+    online = false;
+    expect(await open("o/public", "Short.md")).toEqual("# A2");
   });
 
   it("download again only when they change", async () => {
