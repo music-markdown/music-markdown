@@ -81,4 +81,78 @@ describe("ASCII Tab Converter transforms", () => {
 
     expect(actual).toEqual(expected);
   });
+
+  const convert = (...lines: string[]) =>
+    asciiTabConvert(lines.join("\n")).split("\n");
+
+  test("chord lines with other marks, keeping chords above their words", () => {
+    expect(convert("Em x2 | %  Asus2/4  |G", "Today is")).toEqual([
+      "c1: Em (x2) | (%) (Asus2/4) | G",
+      "l1: Today is",
+    ]);
+    expect(convert("C(add9)  G (repeat twice)")).toEqual([
+      "c1: Cadd9    G (repeat) (twice)",
+    ]);
+  });
+
+  test("lyrics that start like chords", () => {
+    expect(convert("Am  G", "A bad day", "Add Em")).toEqual([
+      "c1: Am  G",
+      "l1: A bad day",
+      "l2: Add Em",
+    ]);
+  });
+
+  test("guitar tabs", () => {
+    const tab = ["   G", "e|--3--|", "B|--3--|", "G|--0--|"];
+    expect(convert("[Intro]", ...tab)).toEqual([
+      "## Intro",
+      "",
+      "```",
+      ...tab,
+      "```",
+    ]);
+  });
+
+  test("lyrics without chords, once the song has started", () => {
+    expect(
+      convert("Capo 2", "", "[Verse] (quiet)", "One", "Two", "", "Three"),
+    ).toEqual([
+      "Capo 2",
+      "",
+      "## Verse (quiet)",
+      "",
+      "l1: One",
+      "l2: Two",
+      "",
+      "l1: Three",
+    ]);
+  });
+
+  test("chords beside their heading", () => {
+    expect(convert("[Intro] G  D")).toEqual(["## Intro", "", "c1: G  D"]);
+  });
+
+  test("a converted song into itself", () => {
+    const song = [
+      "---",
+      "chords:",
+      "  G: 320003",
+      "---",
+      "",
+      "# Song",
+      "",
+      "## Verse",
+      "",
+      "c1: G (x2)",
+      "l1: One",
+      "l2:",
+      "",
+      "```",
+      "e|--3--|",
+      "```",
+      "",
+    ];
+    expect(convert(...song)).toEqual(song);
+  });
 });
