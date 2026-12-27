@@ -5,6 +5,7 @@
   import { Button, Menu, MenuActions } from "kosui";
 
   const LISTED = [
+    "repo.keep",
     "songs.refresh",
     "song.edit",
     "song.share",

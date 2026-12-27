@@ -3,12 +3,8 @@
   import { songAddress } from "#lib/addresses.js";
   import { getCommands } from "#lib/commands.svelte.js";
   import asciiTabConvert from "#lib/asciitab.js";
-  import {
-    ConflictError,
-    fetchSong,
-    saveSong,
-    type SongFile,
-  } from "#lib/github.js";
+  import { ConflictError, fetchSong, type SongFile } from "#lib/github.js";
+  import { publishSong } from "#lib/library.svelte.js";
   import { gitHubToken } from "#lib/settings.svelte.js";
   import { SongDraft } from "#lib/song-draft.svelte.js";
   import { songPrefs } from "#lib/song-prefs.svelte.js";
@@ -35,6 +31,10 @@
   const toasts = getToasts();
   const song = $derived(`${repo}/${branch}/${path}`);
   const draft = untrack(() => new SongDraft(song, published));
+
+  $effect(() => {
+    draft.published = published;
+  });
 
   let previewed = $state(draft.markdown);
   let saving = $state(false);
@@ -106,14 +106,8 @@
     const { markdown } = draft;
     saving = true;
     try {
-      const sha = await saveSong(
-        repo,
-        branch,
-        path,
-        { markdown, sha: draft.published.sha },
-        gitHubToken.value,
-      );
-      draft.markSaved({ markdown, sha });
+      const { sha } = draft.published;
+      draft.markSaved(await publishSong(repo, branch, path, { markdown, sha }));
       toasts.show({ message: "Saved to GitHub" });
     } catch (error) {
       toasts.show({ message: (error as Error).message });

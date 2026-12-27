@@ -9,9 +9,17 @@
   } from "#lib/addresses.js";
   import { getCommands } from "#lib/commands.svelte.js";
   import AppMenu from "#lib/components/app-menu.svelte";
+  import RepoCommands from "#lib/components/repo-commands.svelte";
   import SongSearch from "#lib/components/song-search.svelte";
   import Toolbar from "#lib/components/toolbar.svelte";
-  import { fetchFolder, saveSong } from "#lib/github.js";
+  import { fetchFolder } from "#lib/github.js";
+  import {
+    folderItems,
+    publishSong,
+    savedBranch,
+    syncRepo,
+  } from "#lib/library.svelte.js";
+  import { repos } from "#lib/repos.svelte.js";
   import { gitHubToken } from "#lib/settings.svelte.js";
   import { getPageTitle } from "#lib/song-title.js";
   import {
@@ -28,6 +36,7 @@
     Button,
     Fab,
     getDialogs,
+    getToasts,
     LinearProgress,
     List,
     ListItem,
@@ -39,12 +48,19 @@
 
   const commands = getCommands();
   const dialogs = getDialogs();
+  const toasts = getToasts();
 
   const repo = $derived(`${params.owner}/${params.name}`);
   const branch = $derived(params.branch);
   // Links from earlier versions of the app end with a slash.
   const path = $derived(params.path.replace(/\/$/, ""));
-  let items = $derived(fetchFolder(repo, branch, path, gitHubToken.value));
+  const saved = $derived(savedBranch(repo, branch));
+  const savedItems = $derived(saved && folderItems(saved, path));
+  let items = $derived(
+    savedItems?.length
+      ? savedItems
+      : fetchFolder(repo, branch, path, gitHubToken.value),
+  );
 
   let search: SongSearch;
 
@@ -79,7 +95,19 @@
     }),
   ]);
 
-  function refresh() {
+  async function refresh() {
+    if (repos.value.includes(repo)) {
+      try {
+        await syncRepo(repo);
+      } catch (error) {
+        toasts.show({ message: (error as Error).message });
+        return;
+      }
+    }
+    if (saved) {
+      toasts.show({ message: "Songs are up to date" });
+      return;
+    }
     items = fetchFolder(repo, branch, path, gitHubToken.value);
     search.refresh();
   }
@@ -102,13 +130,9 @@
     }
     const path = [...folders, `${name}.md`].join("/");
     try {
-      await saveSong(
-        repo,
-        branch,
-        path,
-        { markdown: `---\n---\n\n# ${name}\n` },
-        gitHubToken.value,
-      );
+      await publishSong(repo, branch, path, {
+        markdown: `---\n---\n\n# ${name}\n`,
+      });
     } catch (error) {
       return create(text, (error as Error).message);
     }
@@ -119,6 +143,8 @@
 <svelte:head>
   <title>{getPageTitle(title)}</title>
 </svelte:head>
+
+<RepoCommands {repo} />
 
 <Toolbar>
   {#snippet leading()}

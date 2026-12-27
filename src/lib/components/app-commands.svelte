@@ -1,7 +1,9 @@
 <script lang="ts">
   import { getCommands } from "#lib/commands.svelte.js";
   import { isValidGithubToken } from "#lib/github.js";
+  import { syncLibrary } from "#lib/library.svelte.js";
   import { keepOnDevice } from "#lib/offline-app.js";
+  import { repos } from "#lib/repos.svelte.js";
   import {
     gitHubToken,
     theme,
@@ -17,7 +19,7 @@
     SunMoon,
   } from "@lucide/svelte";
   import { Action, getDialogs, getToasts, Shortcut, ShortcutHint } from "kosui";
-  import { onMount } from "svelte";
+  import { onMount, untrack } from "svelte";
 
   const commands = getCommands();
   const dialogs = getDialogs();
@@ -27,9 +29,13 @@
     "https://github.com/settings/tokens/new?description=Music%20Markdown&scopes=repo";
   /** Long enough to notice, but other messages wait for it to go. */
   const UPDATE_NOTICE = 10_000;
+  /** Without a token, GitHub answers only 60 requests an hour. */
+  const SYNC_INTERVAL = 5 * 60_000;
   const THEME_ICONS = { light: Sun, dark: Moon, system: SunMoon };
 
   let tokenProblem = $state("");
+  let syncedAt = 0;
+  let syncProblem = "";
 
   onMount(() => {
     keepOnDevice(() =>
@@ -40,6 +46,28 @@
       }),
     );
   });
+
+  $effect(() => {
+    void repos.value;
+    void gitHubToken.value;
+    untrack(sync);
+  });
+
+  async function sync() {
+    syncedAt = Date.now();
+    let problem = "";
+    try {
+      await syncLibrary();
+    } catch (error) {
+      problem = (error as Error).message;
+    }
+    if (problem && problem !== syncProblem) toasts.show({ message: problem });
+    syncProblem = problem;
+  }
+
+  function syncAfterAWhile() {
+    if (!document.hidden && Date.now() - syncedAt > SYNC_INTERVAL) sync();
+  }
 
   const search = {
     category: "App",
@@ -114,6 +142,8 @@
     toasts.show({ message: token ? "Token saved" : "Token removed" });
   }
 </script>
+
+<svelte:document onvisibilitychange={syncAfterAWhile} />
 
 {#snippet tokenHelp()}
   <div class="flex flex-col gap-2">

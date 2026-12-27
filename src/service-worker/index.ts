@@ -1,6 +1,7 @@
 import { version } from "$app/env";
 import { assets, immutable } from "$app/manifest";
 import { self } from "$app/service-worker";
+import { SONGS } from "#lib/saved-songs.js";
 
 const CACHE = `app-${version}`;
 /** Every page is the same single-page app. */
@@ -23,7 +24,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
       for (const key of await caches.keys()) {
-        if (key !== CACHE) await caches.delete(key);
+        if (key !== CACHE && !key.startsWith(SONGS)) await caches.delete(key);
       }
       await self.clients.claim();
     })(),

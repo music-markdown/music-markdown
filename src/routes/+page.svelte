@@ -4,7 +4,8 @@
   import { getCommands } from "#lib/commands.svelte.js";
   import AppMenu from "#lib/components/app-menu.svelte";
   import Toolbar from "#lib/components/toolbar.svelte";
-  import { fetchDefaultBranch } from "#lib/github.js";
+  import { fetchRepo, isSong } from "#lib/github.js";
+  import { isSyncing, savedRepo } from "#lib/library.svelte.js";
   import { parseRepo, repos } from "#lib/repos.svelte.js";
   import { gitHubToken } from "#lib/settings.svelte.js";
   import { APP_TITLE } from "#lib/song-title.js";
@@ -52,11 +53,18 @@
     if (!repo) return add(text, "That isn't a GitHub repository.");
     if (repos.value.includes(repo)) return;
     try {
-      await fetchDefaultBranch(repo, gitHubToken.value);
+      await fetchRepo(repo, gitHubToken.value);
     } catch (error) {
       return add(text, (error as Error).message);
     }
     repos.value = [...repos.value, repo];
+  }
+
+  function describe(repo: string) {
+    const saved = savedRepo(repo);
+    if (!saved) return isSyncing(repo) ? "Saving songs…" : undefined;
+    const count = saved.items.filter(isSong).length;
+    return `${count} ${count === 1 ? "song" : "songs"} available offline`;
   }
 
   async function remove(repo: string) {
@@ -99,10 +107,15 @@
           onclick={() => remove(repo)}
         />
       {/snippet}
-      {#await fetchDefaultBranch(repo, gitHubToken.value)}
+      {#await savedRepo(repo) ?? fetchRepo(repo, gitHubToken.value)}
         <ListItem {leading} {trailing}>{repo}</ListItem>
-      {:then branch}
-        <ListItem href={folderAddress(repo, branch)} {leading} {trailing}>
+      {:then { branch }}
+        <ListItem
+          href={folderAddress(repo, branch)}
+          {leading}
+          {trailing}
+          supporting={describe(repo)}
+        >
           {repo}
         </ListItem>
       {:catch error}
