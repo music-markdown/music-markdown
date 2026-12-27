@@ -12,6 +12,7 @@ describe("song preferences", () => {
       columns: 3,
       transpose: 2,
       zoom: 1,
+      speed: 12,
     });
     expect(saved()).toEqual({
       "o/r/main/a.md": { columns: 3, transpose: 2 },

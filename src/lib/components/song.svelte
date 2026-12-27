@@ -11,8 +11,9 @@
   import type { SongPrefs } from "#lib/song-prefs.svelte.js";
   import { Alert } from "kosui";
 
-  let { source, columns, transpose, zoom }: { source: string } & SongPrefs =
-    $props();
+  type Props = { source: string } & Omit<SongPrefs, "speed">;
+
+  let { source, columns, transpose, zoom }: Props = $props();
 
   // Zooming leaves the layout width alone, so sheet music scales with the text.
   let width = $state(0);
