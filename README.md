@@ -20,6 +20,7 @@ Features:
   - Automatically convert existing guitar tablature to Music Markdown.
 - Open the songs in the repositories you've added without a connection.
 - Rehearse along with YouTube videos.
+- Follow a song hands-free with autoscroll, or turn half pages with a pedal.
 - [Transpose music](<https://en.wikipedia.org/wiki/Transposition_(music)>) up and down.
 
 ## Mission Statement

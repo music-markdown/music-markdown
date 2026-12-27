@@ -8,6 +8,7 @@
   import { page } from "$app/state";
   import { getCommands } from "#lib/commands.svelte.js";
   import AppMenu from "#lib/components/app-menu.svelte";
+  import AutoScroll from "#lib/components/auto-scroll.svelte";
   import RepoCommands from "#lib/components/repo-commands.svelte";
   import SongCommands from "#lib/components/song-commands.svelte";
   import SongPages from "#lib/components/song-pages.svelte";
@@ -19,6 +20,7 @@
   import Toolbar from "#lib/components/toolbar.svelte";
   import { layout } from "#lib/settings.svelte.js";
   import {
+    canAutoscroll,
     setSongPrefs,
     songPrefs,
     type SongPrefs,
@@ -142,6 +144,15 @@
     <SongSearch {repo} branch={params.branch} />
     {#if youTubeId}
       {#key youTubeId}<SongVideo {youTubeId} />{/key}
+    {/if}
+    {#if markdown !== undefined && canAutoscroll(prefs)}
+      {#key song}
+        <AutoScroll
+          speed={prefs.speed}
+          zoom={prefs.zoom}
+          onStart={() => controls.shown && toggleControls()}
+        />
+      {/key}
     {/if}
     <Button
       icon={SlidersHorizontal}

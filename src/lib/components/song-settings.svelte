@@ -8,8 +8,10 @@
     THEMES,
   } from "#lib/settings.svelte.js";
   import {
+    canAutoscroll,
     COLUMNS,
     DEFAULTS,
+    SPEED,
     ZOOM,
     type SongPrefs,
   } from "#lib/song-prefs.svelte.js";
@@ -27,6 +29,11 @@
   const ZOOM_MARKS = [-2, -1, 0, 1, 2].map((value) => ({
     value,
     label: percent(2 ** value),
+  }));
+
+  const SPEED_MARKS = [3, 6, 12, 24, 48].map((speed) => ({
+    value: Math.log2(speed),
+    label: `${speed}`,
   }));
 
   function percent(zoom: number) {
@@ -113,6 +120,33 @@
       aria-label="Zoom"
     />
   </div>
+
+  {#if canAutoscroll(prefs)}
+    <div class="flex flex-col gap-2">
+      <div class="flex items-center">
+        <span class="grow">Autoscroll, in lines a minute</span>
+        <Button
+          icon={RotateCcw}
+          variant="plain"
+          aria-label="Reset autoscroll speed"
+          disabled={prefs.speed === DEFAULTS.speed}
+          onclick={() => onChange({ speed: DEFAULTS.speed })}
+        />
+      </div>
+      <Slider
+        bind:value={
+          () => Math.log2(prefs.speed),
+          (value) => onChange({ speed: 2 ** value })
+        }
+        min={Math.log2(SPEED.min)}
+        max={Math.log2(SPEED.max)}
+        step={0.01}
+        marks={SPEED_MARKS}
+        format={(value) => `${Math.round(2 ** value)}`}
+        aria-label="Autoscroll speed"
+      />
+    </div>
+  {/if}
 
   <div class="flex flex-col gap-2">
     Theme
