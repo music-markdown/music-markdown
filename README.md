@@ -196,7 +196,7 @@ To get started developing for Music Markdown, do the standard stuff:
 1. Clone the repo:
 
    ```bash
-   git clone https://github.com/music-markdown/music-markdown.git
+   git clone https://github.com/kosolabs/music-markdown.git
    ```
 
 1. Install the dependencies:
