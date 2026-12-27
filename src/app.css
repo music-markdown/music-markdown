@@ -19,4 +19,13 @@ html body {
     display: revert;
     vertical-align: revert;
   }
+
+  .song-pages svg {
+    max-height: var(--page-height);
+  }
+
+  /* Diagrams don't fit in a half, and a tap here turns the page. */
+  .song-pages .chord {
+    pointer-events: none;
+  }
 }

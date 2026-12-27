@@ -8,6 +8,7 @@
     parentOf,
   } from "#lib/addresses.js";
   import { getCommands } from "#lib/commands.svelte.js";
+  import { layout, LAYOUT_LABELS, LAYOUTS } from "#lib/settings.svelte.js";
   import {
     COLUMNS,
     DEFAULTS,
@@ -16,6 +17,7 @@
   } from "#lib/song-prefs.svelte.js";
   import {
     ArrowLeft,
+    BookOpen,
     Columns3,
     ExternalLink,
     Minus,
@@ -23,6 +25,7 @@
     Plus,
     QrCode,
     RotateCcw,
+    ScrollText,
     ZoomIn,
     ZoomOut,
   } from "@lucide/svelte";
@@ -128,7 +131,18 @@
       shortcut: new Shortcut({ key: "0" }),
       callback: () => onChange({ zoom: DEFAULTS.zoom }),
     }),
-    ...COLUMNS.map(
+    ...LAYOUTS.map(
+      (name) =>
+        new Action({
+          id: `layout.${name}`,
+          category: "Layout",
+          name: LAYOUT_LABELS[name],
+          icon: name === "scroll" ? ScrollText : BookOpen,
+          selected: () => layout.value === name,
+          callback: () => (layout.value = name),
+        }),
+    ),
+    ...(layout.value === "scroll" ? COLUMNS : []).map(
       (columns) =>
         new Action({
           id: `columns.${columns}`,
