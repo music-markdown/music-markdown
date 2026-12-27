@@ -1,5 +1,12 @@
 <script lang="ts">
-  import { theme, THEME_LABELS, THEMES } from "#lib/settings.svelte.js";
+  import {
+    layout,
+    LAYOUT_LABELS,
+    LAYOUTS,
+    theme,
+    THEME_LABELS,
+    THEMES,
+  } from "#lib/settings.svelte.js";
   import {
     COLUMNS,
     DEFAULTS,
@@ -55,20 +62,33 @@
   </div>
 
   <div class="flex flex-col gap-2">
-    Columns
-    <ButtonGroup
-      value={prefs.columns}
-      onChange={(columns: number) => onChange({ columns })}
-      aria-label="Columns"
-      class="w-full"
-    >
-      {#each COLUMNS as columns (columns)}
-        <ToggleButton value={columns} class="min-w-0 flex-1 px-0">
-          {columns}
+    Layout
+    <ButtonGroup bind:value={layout.value} aria-label="Layout" class="w-full">
+      {#each LAYOUTS as name (name)}
+        <ToggleButton value={name} class="flex-1 px-1">
+          {LAYOUT_LABELS[name]}
         </ToggleButton>
       {/each}
     </ButtonGroup>
   </div>
+
+  {#if layout.value === "scroll"}
+    <div class="flex flex-col gap-2">
+      Columns
+      <ButtonGroup
+        value={prefs.columns}
+        onChange={(columns: number) => onChange({ columns })}
+        aria-label="Columns"
+        class="w-full"
+      >
+        {#each COLUMNS as columns (columns)}
+          <ToggleButton value={columns} class="min-w-0 flex-1 px-0">
+            {columns}
+          </ToggleButton>
+        {/each}
+      </ButtonGroup>
+    </div>
+  {/if}
 
   <div class="flex flex-col gap-2">
     <div class="flex items-center">

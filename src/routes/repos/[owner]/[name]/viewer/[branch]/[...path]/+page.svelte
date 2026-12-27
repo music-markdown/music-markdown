@@ -10,12 +10,14 @@
   import AppMenu from "#lib/components/app-menu.svelte";
   import RepoCommands from "#lib/components/repo-commands.svelte";
   import SongCommands from "#lib/components/song-commands.svelte";
+  import SongPages from "#lib/components/song-pages.svelte";
   import SongSearch from "#lib/components/song-search.svelte";
   import SongSettings from "#lib/components/song-settings.svelte";
   import SongVideo from "#lib/components/song-video.svelte";
   import Song from "#lib/components/song.svelte";
   import { folderAddress, parentOf } from "#lib/addresses.js";
   import Toolbar from "#lib/components/toolbar.svelte";
+  import { layout } from "#lib/settings.svelte.js";
   import {
     setSongPrefs,
     songPrefs,
@@ -47,6 +49,8 @@
 
   let settingsOpen = $state(false);
   let main: HTMLElement;
+  let pages: SongPages | undefined = $state();
+  const paged = $derived(layout.value === "halves" && markdown !== undefined);
 
   getCommands().offer(() => [
     new Action({
@@ -76,9 +80,12 @@
   }
 
   // Tapping a chord shows its diagram, and dragging can select words.
-  function tap({ target }: MouseEvent) {
+  function tap({ target, clientX }: MouseEvent) {
     const used = (target as Element).closest("a, button, .chord, .tooltip");
-    if (!used && getSelection()?.isCollapsed) toggleControls();
+    if (used || !getSelection()?.isCollapsed) return;
+    const third = Math.floor((clientX / innerWidth) * 3);
+    if (pages && third !== 1) pages.turn(third === 0 ? -1 : 1);
+    else toggleControls();
   }
 
   // The address decides the key, so a shared link opens in the same one. A song
@@ -172,13 +179,27 @@
 <main
   bind:this={main}
   class={[
-    "p-2 [overflow-anchor:none]",
-    controls.shown ? "min-h-[calc(100dvh-3.5rem)]" : "min-h-dvh",
-    youTubeId && "pb-52",
+    paged
+      ? "fixed inset-0 touch-manipulation pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]"
+      : [
+          "p-2 [overflow-anchor:none]",
+          controls.shown ? "min-h-[calc(100dvh-3.5rem)]" : "min-h-dvh",
+          youTubeId && "pb-52",
+        ],
   ]}
   onclick={tap}
 >
-  {#if markdown !== undefined}
+  {#if markdown !== undefined && paged}
+    {#key song}
+      <SongPages
+        bind:this={pages}
+        source={markdown}
+        transpose={prefs.transpose}
+        zoom={prefs.zoom}
+        onTurn={() => (controls.shown = false)}
+      />
+    {/key}
+  {:else if markdown !== undefined}
     <Song source={markdown} {...prefs} />
   {:else if source.error}
     <Alert color="error">{source.error}</Alert>
