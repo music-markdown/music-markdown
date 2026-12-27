@@ -17,5 +17,13 @@ declare module "markdown-it-music/header.js" {
 }
 
 declare module "markdown-it-music/lib/chord.js" {
+  export function isAnnotation(token: string): boolean;
   export function isChord(token: string): boolean;
+}
+
+declare module "markdown-it-music/parsers/verse.js" {
+  /** The instrument, its number and the rest of a music line, if it is one. */
+  export function isVoiceLine(
+    line: string,
+  ): [line: string, instrument: string, number: string, rest: string] | null;
 }

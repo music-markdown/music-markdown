@@ -15,6 +15,8 @@ export default defineConfig({
       serviceWorker: { register: false },
     }),
   ],
+  // Tests run in jsdom, so components need Svelte's browser build.
+  resolve: process.env.VITEST ? { conditions: ["browser"] } : undefined,
   test: {
     globals: true,
     environment: "jsdom",
