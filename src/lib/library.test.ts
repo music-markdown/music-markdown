@@ -3,7 +3,7 @@ import { isSong } from "./github.js";
 import {
   deleteFiles,
   folderItems,
-  renameFiles,
+  moveFiles,
   openSong,
   publishSong,
   savedRepo,
@@ -161,9 +161,12 @@ describe("songs of added repositories", () => {
       "o/private": { isPrivate: true, commit: 1, files: { "p.md": "# P" } },
     };
     gitHubToken.value = "token";
-    repos.value = [];
-    await syncLibrary();
     repos.value = ["o/public", "o/private"];
+    await syncLibrary();
+  });
+
+  afterEach(async () => {
+    repos.value = [];
     await syncLibrary();
   });
 
@@ -268,7 +271,7 @@ describe("songs of added repositories", () => {
     const published = { markdown: "# 海", sha: "1" };
     new SongDraft("o/public/main/Folk/b.md", published).markdown = "# Draft";
 
-    await renameFiles("o/public", "main", "Folk/b.md", "c.md");
+    await moveFiles("o/public", "main", "Folk/b.md", "Folk/c.md");
     expect(gitHub["o/public"].files).toEqual({
       "a.md": "# A",
       "Folk/c.md": "# 海",
@@ -290,7 +293,7 @@ describe("songs of added repositories", () => {
       links: { "Folk/link.md": "b.md" },
     });
     await syncLibrary();
-    await renameFiles("o/public", "main", "Folk", "Irish");
+    await moveFiles("o/public", "main", "Folk", "Irish");
     expect(gitHub["o/public"]).toMatchObject({
       files: { "Irish/b.md": "# B", "Irish/Old/c.md": "# C", "Folk.md": "# F" },
       links: { "Irish/link.md": "b.md" },
@@ -300,10 +303,18 @@ describe("songs of added repositories", () => {
   });
 
   it("don't take the name of another song or folder", async () => {
-    await expect(
-      renameFiles("o/public", "main", "a.md", "Folk"),
-    ).rejects.toThrow(/already exists/);
+    await expect(moveFiles("o/public", "main", "a.md", "Folk")).rejects.toThrow(
+      /already exists/,
+    );
     expect(gitHub["o/public"].files["a.md"]).toEqual("# A");
+  });
+
+  it("move to another folder, along with folders that are left empty", async () => {
+    expect(await moveFiles("o/public", "main", "Folk/b.md", "b.md")).toEqual(
+      "",
+    );
+    expect(listed()).toEqual(["a.md", "b.md", "LICENSE"]);
+    expect(await open("o/public", "b.md")).toEqual("# 海");
   });
 
   it("are deleted, along with folders that are left empty", async () => {

@@ -6,11 +6,18 @@
     isValidName,
     NAME_RULE,
     parentOf,
+    pathIn,
   } from "#lib/addresses.js";
   import { AccessError, type FolderItem } from "#lib/github.js";
-  import { deleteFiles, renameFiles } from "#lib/library.svelte.js";
+  import MoveDialog from "#lib/components/move-dialog.svelte";
+  import { deleteFiles, moveFiles } from "#lib/library.svelte.js";
   import { offerLogin, offerRepositories } from "#lib/offers.js";
-  import { EllipsisVertical, Pencil, Trash2 } from "@lucide/svelte";
+  import {
+    EllipsisVertical,
+    FolderInput,
+    Pencil,
+    Trash2,
+  } from "@lucide/svelte";
   import { Button, getDialogs, getToasts, Menu, MenuItem } from "kosui";
 
   interface Props {
@@ -25,6 +32,8 @@
 
   const dialogs = getDialogs();
   const toasts = getToasts();
+
+  let moving: MoveDialog;
 
   const isFolder = $derived(item.type === "dir");
   const extension = $derived(
@@ -46,12 +55,25 @@
     if (text === undefined || newName === name) return;
     if (!newName || !isValidName(newName)) return rename(text, NAME_RULE);
     await attempt(
-      async () => {
-        await renameFiles(repo, branch, item.path, newName + extension);
-        onchange();
-      },
+      () => moveTo(parentOf(item.path), newName + extension),
       (message) => rename(text, message),
     );
+  }
+
+  async function move(folder: string) {
+    const message = `Moved ${name} to ${folder || "the top level"}`;
+    await attempt(
+      async () => {
+        const left = await moveTo(folder, item.name);
+        toasts.show({ message });
+        return left;
+      },
+      (message) => toasts.show({ message }),
+    );
+  }
+
+  function moveTo(folder: string, name: string) {
+    return moveFiles(repo, branch, item.path, pathIn(folder, name));
   }
 
   async function remove() {
@@ -62,23 +84,22 @@
       acceptText: "Delete",
     });
     if (!confirmed) return;
-    const listed = parentOf(item.path);
     await attempt(
-      async () => {
-        const folder = await deleteFiles(repo, branch, item.path);
-        if (folder === listed) onchange();
-        else await goto(folderAddress(repo, branch, folder), { replace: true });
-      },
+      () => deleteFiles(repo, branch, item.path),
       (message) => toasts.show({ message }),
     );
   }
 
+  /** Makes a change, then lists the folder that it returns. */
   async function attempt(
-    change: () => Promise<void>,
+    change: () => Promise<string>,
     explain: (problem: string) => unknown,
   ) {
+    const listed = parentOf(item.path);
     try {
-      await change();
+      const folder = await change();
+      if (folder === listed) onchange();
+      else await goto(folderAddress(repo, branch, folder), { replace: true });
     } catch (error) {
       if (error instanceof AccessError && isLoggedIn()) {
         return offerRepositories(toasts, repo);
@@ -101,8 +122,23 @@
     <Pencil size={20} class="shrink-0" />
     Rename
   </MenuItem>
+  <MenuItem
+    onSelect={() =>
+      currentAccount() ? moving.show() : void offerLogin(toasts)}
+  >
+    <FolderInput size={20} class="shrink-0" />
+    Move
+  </MenuItem>
   <MenuItem onSelect={remove}>
     <Trash2 size={20} class="shrink-0" />
     Delete
   </MenuItem>
 </Menu>
+<MoveDialog
+  bind:this={moving}
+  {repo}
+  {branch}
+  {item}
+  title="Move {name} to"
+  onchoose={move}
+/>
