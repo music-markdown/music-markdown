@@ -16,8 +16,9 @@
   import { songPrefs } from "#lib/song-prefs.svelte.js";
   import { getPageTitle, getSongTitle } from "#lib/song-title.js";
   import { ArrowLeft, RotateCcw, Save, WandSparkles } from "@lucide/svelte";
-  import { Action, Alert, Button, getToasts, Shortcut, Textarea } from "kosui";
+  import { Action, Alert, Button, getToasts, Shortcut } from "kosui";
   import { untrack } from "svelte";
+  import MarkdownField from "./markdown-field.svelte";
   import Song from "./song.svelte";
   import Toolbar from "./toolbar.svelte";
 
@@ -180,14 +181,7 @@
   <main
     class="grid min-h-0 flex-1 grid-rows-2 gap-2 p-2 md:grid-cols-2 md:grid-rows-1"
   >
-    <Textarea
-      bind:value={draft.markdown}
-      aria-label="Song Markdown"
-      class="resize-none font-mono"
-      wrap="off"
-      spellcheck="false"
-      autocapitalize="off"
-    />
+    <MarkdownField bind:value={draft.markdown} />
     <div class="overflow-auto px-2">
       <Song
         source={previewed}
