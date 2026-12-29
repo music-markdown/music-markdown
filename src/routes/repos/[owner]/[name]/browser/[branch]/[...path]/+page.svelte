@@ -191,6 +191,13 @@
   {/snippet}
   {#snippet trailing()}
     <SongSearch bind:this={search} {repo} {branch} />
+    <Button
+      icon={RefreshCw}
+      variant="plain"
+      tooltip="Refresh"
+      aria-label="Refresh"
+      onclick={refresh}
+    />
     <AppMenu />
   {/snippet}
 </Toolbar>

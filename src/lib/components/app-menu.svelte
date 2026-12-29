@@ -5,7 +5,7 @@
   import { Action, Button, Menu, MenuActions } from "kosui";
 
   const SECTIONS = {
-    Songs: ["repo.keep", "songs.refresh"],
+    Songs: ["repo.keep"],
     Song: ["song.edit", "song.share", "song.github"],
     GitHub: ["login", "token", "repositories", "logout"],
     App: ["shortcuts"],
