@@ -12,6 +12,7 @@
   import { getCommands } from "#lib/commands.svelte.js";
   import AppMenu from "#lib/components/app-menu.svelte";
   import FileMenu from "#lib/components/file-menu.svelte";
+  import PullToRefresh from "#lib/components/pull-to-refresh.svelte";
   import RepoCommands from "#lib/components/repo-commands.svelte";
   import SongSearch from "#lib/components/song-search.svelte";
   import Toolbar from "#lib/components/toolbar.svelte";
@@ -152,6 +153,7 @@
 </svelte:head>
 
 <RepoCommands {repo} />
+<PullToRefresh onRefresh={refresh} />
 
 <Toolbar>
   {#snippet leading()}
