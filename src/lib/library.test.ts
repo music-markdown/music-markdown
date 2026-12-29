@@ -8,6 +8,7 @@ import {
   publishSong,
   savedRepo,
   syncLibrary,
+  syncTo,
 } from "./library.svelte.js";
 import { repos } from "./repos.svelte.js";
 import { gitHubToken } from "./settings.svelte.js";
@@ -225,6 +226,17 @@ describe("songs of added repositories", () => {
     await syncLibrary();
     expect(downloads).toEqual(["a.md"]);
     expect(await open("o/public", "a.md")).toEqual("# A2");
+  });
+
+  it("update to a commit they're told of, but only if it's another one", async () => {
+    const { branch, isPrivate } = savedRepo("o/public")!;
+    gitHub["o/public"].files["new.md"] = "# New";
+    const latest = { branch, isPrivate, commit: "commit-2" };
+    await syncTo("o/public", "commit-1", latest);
+    expect(savedRepo("o/public")!.commit).toEqual("commit-1");
+    await syncTo("o/public", "commit-2", latest);
+    online = false;
+    expect(await open("o/public", "new.md")).toEqual("# New");
   });
 
   it("are deleted with their repository", async () => {

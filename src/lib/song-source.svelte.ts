@@ -2,6 +2,7 @@ import { untrack } from "svelte";
 import { currentAccount } from "./account.svelte.js";
 import type { SongFile } from "./github.js";
 import { openSong, savedSha } from "./library.svelte.js";
+import { lastEdit } from "./live-songs.svelte.js";
 
 interface Address {
   repo: string;
@@ -21,7 +22,7 @@ export class SongSource {
   constructor(address: () => Address) {
     const version = $derived.by(() => {
       const { repo, branch, path } = address();
-      return savedSha(repo, branch, path);
+      return savedSha(repo, branch, path) ?? lastEdit(repo, branch, path);
     });
 
     $effect(() => {

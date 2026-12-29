@@ -1,6 +1,6 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
-  import { parentOf, songAddress } from "#lib/addresses.js";
+  import { parentOf, songAddress, songName } from "#lib/addresses.js";
   import { getCommands } from "#lib/commands.svelte.js";
   import { fetchTree, isSong, type TreeItem } from "#lib/github.js";
   import { savedBranch } from "#lib/library.svelte.js";
@@ -36,7 +36,7 @@
         new Action({
           id: path,
           category: parentOf(path),
-          name: path.split("/").at(-1)?.replace(/\.md$/i, ""),
+          name: songName(path),
           description: path,
           icon: Music,
           // Until something is typed, a long list would bury the commands.

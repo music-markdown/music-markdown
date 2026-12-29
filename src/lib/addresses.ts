@@ -19,6 +19,11 @@ export function parentOf(path: string) {
   return path.split("/").slice(0, -1).join("/");
 }
 
+/** A song's name, from its file's. */
+export function songName(path: string) {
+  return path.split("/").at(-1)!.replace(/\.md$/i, "");
+}
+
 export function pathIn(folder: string, name: string) {
   return folder ? `${folder}/${name}` : name;
 }

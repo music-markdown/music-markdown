@@ -1,5 +1,9 @@
+import { listen, type LiveEnv, receiveWebhook } from "./live.js";
+
+export { Relay } from "./live.js";
+
 /** Logs people in with GitHub, which won't let a web page do it alone. */
-interface Env {
+interface Env extends LiveEnv {
   GITHUB_CLIENT_ID: string;
   GITHUB_CLIENT_SECRET: string;
 }
@@ -35,7 +39,10 @@ export default {
         return renewToken(request, env);
       case "POST /auth/logout":
         return logOut(request, env);
+      case "POST /live":
+        return receiveWebhook(request, env);
     }
+    if (pathname.startsWith("/live/")) return listen(request, env);
     return new Response("Not found", { status: 404 });
   },
 };

@@ -1,7 +1,13 @@
 // @vitest-environment node
+import type { DurableObjectNamespace } from "@cloudflare/workers-types";
 import worker from "./index.js";
 
-const env = { GITHUB_CLIENT_ID: "id", GITHUB_CLIENT_SECRET: "secret" };
+const env = {
+  GITHUB_CLIENT_ID: "id",
+  GITHUB_CLIENT_SECRET: "secret",
+  GITHUB_WEBHOOK_SECRET: "webhook secret",
+  RELAY: {} as DurableObjectNamespace,
+};
 const gitHub = vi.fn<typeof fetch>();
 vi.stubGlobal("fetch", gitHub);
 
