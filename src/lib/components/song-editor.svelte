@@ -61,7 +61,6 @@
   commands.offer(() => [
     new Action({
       id: "editor.save",
-      category: "Song",
       name: "Save",
       icon: Save,
       shortcut: new Shortcut({ key: "s", mod: true }),
@@ -72,14 +71,12 @@
     }),
     new Action({
       id: "editor.convert",
-      category: "Song",
       name: CONVERT,
       icon: WandSparkles,
       callback: convert,
     }),
     new Action({
       id: "editor.discard",
-      category: "Song",
       name: "Discard changes",
       icon: RotateCcw,
       enabled: () => draft.changed,
@@ -87,7 +84,6 @@
     }),
     new Action({
       id: "editor.back",
-      category: "Song",
       name: "Back to song",
       icon: ArrowLeft,
       callback: () => goto(songAddress(repo, branch, path)),

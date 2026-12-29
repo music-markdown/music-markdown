@@ -91,7 +91,6 @@
   commands.offer(() => [
     new Action({
       id: "songs.new",
-      category: "Songs",
       name: "New song",
       icon: Plus,
       shortcut: new Shortcut({ key: "n" }),
@@ -99,7 +98,6 @@
     }),
     new Action({
       id: "songs.refresh",
-      category: "Songs",
       name: "Refresh",
       icon: RefreshCw,
       shortcut: new Shortcut({ key: "r" }),

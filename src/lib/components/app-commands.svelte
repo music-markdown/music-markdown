@@ -75,7 +75,6 @@
   returnFromLogin();
 
   const search = {
-    category: "App",
     name: "Search",
     icon: Search,
     // Search needn't list itself.
@@ -98,14 +97,12 @@
       ? [
           new Action({
             id: "repositories",
-            category: "GitHub",
             name: "Choose repositories",
             icon: BookMarked,
             callback: () => open(CHOOSE_REPOSITORIES, "_blank", "noreferrer"),
           }),
           new Action({
             id: "logout",
-            category: "GitHub",
             name: "Log out",
             icon: LogOut,
             callback: leave,
@@ -114,14 +111,12 @@
       : [
           new Action({
             id: "login",
-            category: "GitHub",
             name: "Log in with GitHub",
             icon: LogIn,
             callback: logIn,
           }),
           new Action({
             id: "token",
-            category: "GitHub",
             name: gitHubToken.value ? "GitHub token" : "Use a token instead",
             icon: KeyRound,
             callback: () => askForToken(),
@@ -129,7 +124,6 @@
         ]),
     new Action({
       id: "shortcuts",
-      category: "App",
       name: "Keyboard shortcuts",
       icon: Keyboard,
       shortcut: new Shortcut({ key: "?", shift: true }),
@@ -144,8 +138,7 @@
       (name) =>
         new Action({
           id: `theme.${name}`,
-          category: "Theme",
-          name: THEME_LABELS[name],
+          name: `${THEME_LABELS[name]} theme`,
           icon: THEME_ICONS[name],
           selected: () => theme.value === name,
           callback: () => (theme.value = name),

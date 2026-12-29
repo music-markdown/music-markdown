@@ -22,7 +22,6 @@
   getCommands().offer(() => [
     new Action({
       id: "song.autoscroll",
-      category: "Song",
       name: "Start or stop autoscroll",
       icon: ChevronsDown,
       shortcut: new Shortcut({ key: "a" }),

@@ -1,9 +1,14 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
-  import { parentOf, songAddress, songName } from "#lib/addresses.js";
-  import { getCommands } from "#lib/commands.svelte.js";
+  import { songAddress } from "#lib/addresses.js";
+  import {
+    ALL_SONGS,
+    getCommands,
+    RECENT_SONGS,
+  } from "#lib/commands.svelte.js";
   import { fetchTree, isSong, type TreeItem } from "#lib/github.js";
   import { savedBranch } from "#lib/library.svelte.js";
+  import { recentSongs } from "#lib/live-songs.svelte.js";
   import { Music, Search } from "@lucide/svelte";
   import { Action, Button } from "kosui";
 
@@ -30,21 +35,27 @@
     return () => (current = false);
   });
 
-  commands.offer(() =>
-    items.filter(isSong).map(
-      ({ path }) =>
-        new Action({
-          id: path,
-          category: parentOf(path),
-          name: songName(path),
-          description: path,
-          icon: Music,
-          // Until something is typed, a long list would bury the commands.
-          enabled: () => commands.query !== "",
-          callback: () => goto(songAddress(repo, branch, path)),
-        }),
-    ),
-  );
+  function open(path: string, category: string) {
+    return new Action({
+      id: path,
+      category,
+      // Search only finds words that follow a space.
+      name: path.replace(/\.md$/i, "").replaceAll("/", " / "),
+      icon: Music,
+      callback: () => goto(songAddress(repo, branch, path)),
+    });
+  }
+
+  commands.offer(() => {
+    const recent = recentSongs(repo, branch);
+    const others = items
+      .filter(isSong)
+      .filter(({ path }) => !recent.includes(path));
+    return [
+      ...recent.map((path) => open(path, RECENT_SONGS)),
+      ...others.map(({ path }) => open(path, ALL_SONGS)),
+    ];
+  });
 </script>
 
 <Button

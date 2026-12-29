@@ -51,7 +51,6 @@
   getCommands().offer(() => [
     new Action({
       id: "song.edit",
-      category: "Song",
       name: "Edit",
       icon: Pencil,
       shortcut: new Shortcut({ key: "e" }),
@@ -59,7 +58,6 @@
     }),
     new Action({
       id: "song.share",
-      category: "Song",
       name: "Share",
       icon: QrCode,
       shortcut: new Shortcut({ key: "s" }),
@@ -67,7 +65,6 @@
     }),
     new Action({
       id: "song.github",
-      category: "Song",
       name: "Show on GitHub",
       icon: ExternalLink,
       callback: () =>
@@ -79,7 +76,6 @@
     }),
     new Action({
       id: "song.back",
-      category: "Song",
       name: "Back to song list",
       icon: ArrowLeft,
       shortcut: new Shortcut({ key: "u" }),
@@ -87,7 +83,6 @@
     }),
     new Action({
       id: "transpose.down",
-      category: "Transpose",
       name: "Transpose down",
       icon: Minus,
       shortcut: new Shortcut({ key: "[" }),
@@ -95,7 +90,6 @@
     }),
     new Action({
       id: "transpose.up",
-      category: "Transpose",
       name: "Transpose up",
       icon: Plus,
       shortcut: new Shortcut({ key: "]" }),
@@ -103,7 +97,6 @@
     }),
     new Action({
       id: "transpose.reset",
-      category: "Transpose",
       name: "Reset transpose",
       icon: RotateCcw,
       shortcut: new Shortcut({ key: "\\" }),
@@ -111,7 +104,6 @@
     }),
     new Action({
       id: "zoom.out",
-      category: "Zoom",
       name: "Zoom out",
       icon: ZoomOut,
       shortcut: new Shortcut({ key: "-" }),
@@ -119,7 +111,6 @@
     }),
     new Action({
       id: "zoom.in",
-      category: "Zoom",
       name: "Zoom in",
       icon: ZoomIn,
       shortcut: new Shortcut({ key: "=" }),
@@ -127,7 +118,6 @@
     }),
     new Action({
       id: "zoom.reset",
-      category: "Zoom",
       name: "Reset zoom",
       icon: RotateCcw,
       shortcut: new Shortcut({ key: "0" }),
@@ -135,7 +125,6 @@
     }),
     new Action({
       id: "layout.scroll",
-      category: "Layout",
       name: LAYOUT_LABELS.scroll,
       icon: ScrollText,
       shortcut: new Shortcut({ key: "1" }),
@@ -146,7 +135,6 @@
       (columns) =>
         new Action({
           id: `layout.columns.${columns}`,
-          category: "Layout",
           name: `${columns} columns`,
           icon: Columns3,
           shortcut: new Shortcut({ key: `${columns}` }),
@@ -157,7 +145,6 @@
     ),
     new Action({
       id: "layout.halves",
-      category: "Layout",
       name: LAYOUT_LABELS.halves,
       icon: BookOpen,
       selected: () => layoutOf(prefs) === "halves",

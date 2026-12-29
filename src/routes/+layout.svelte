@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Commands, setCommands } from "#lib/commands.svelte.js";
+  import { CATEGORIES, Commands, setCommands } from "#lib/commands.svelte.js";
   import AppCommands from "#lib/components/app-commands.svelte";
   import LiveUpdates from "#lib/components/live-updates.svelte";
   import { isDark } from "#lib/settings.svelte.js";
@@ -23,8 +23,8 @@
     {@render children()}
     <CommandPalette
       registry={commands.registry}
+      categories={CATEGORIES}
       bind:open={commands.searching}
-      bind:query={commands.query}
       label="Search"
       placeholder="Search songs and commands"
     />
