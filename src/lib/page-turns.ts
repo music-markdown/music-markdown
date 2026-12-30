@@ -8,9 +8,19 @@ export function turnOfKey(key: string): 1 | -1 | undefined {
   return undefined;
 }
 
-/** The turn that brings the last page into view. */
+/** Whether one half has moved on to the next sheet and the other hasn't yet. */
+export function isHalfTurned(turn: number): boolean {
+  return turn % 2 === 1;
+}
+
+/** How many times the screen is filled by pages, two at a time. */
+export function sheetCount(pageCount: number): number {
+  return Math.ceil(pageCount / 2);
+}
+
+/** The turn that shows the last sheet whole, even if its second half is blank. */
 export function lastTurn(pageCount: number): number {
-  return Math.max(0, pageCount - 2);
+  return 2 * (sheetCount(pageCount) - 1);
 }
 
 /**

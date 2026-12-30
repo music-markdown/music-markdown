@@ -1,13 +1,19 @@
 import { lastTurn, pagesShown, pageStarts } from "./page-turns.js";
 
-it("moves one half on at a time, up to the last page", () => {
+it("moves one half on at a time, up to a whole sheet", () => {
   const turns = Array.from({ length: lastTurn(5) + 1 }, (_, turn) => turn);
   expect(turns.map(pagesShown)).toEqual([
     [0, 1],
     [2, 1],
     [2, 3],
     [4, 3],
+    [4, 5],
   ]);
+});
+
+it("stops at the last whole sheet", () => {
+  expect(lastTurn(3)).toBe(2);
+  expect(lastTurn(4)).toBe(2);
 });
 
 it("has nothing to turn in a song that fits on one screen", () => {
