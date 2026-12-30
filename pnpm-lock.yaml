@@ -195,8 +195,8 @@ importers:
         specifier: ^3.9.11
         version: 3.9.11
       kosui:
-        specifier: github:kosolabs/kosui#890248573e13a3de1e3cf51db690247e80ccedb5
-        version: https://codeload.github.com/kosolabs/kosui/tar.gz/890248573e13a3de1e3cf51db690247e80ccedb5(svelte@5.63.0(@typescript-eslint/types@8.77.0))
+        specifier: ^0.17.0
+        version: 0.17.0(svelte@5.63.0(@typescript-eslint/types@8.77.0))
       markdown-it:
         specifier: ^14.4.0
         version: 14.4.0
@@ -1702,12 +1702,11 @@ packages:
   known-css-properties@0.37.0:
     resolution: {integrity: sha512-JCDrsP4Z1Sb9JwG0aJ8Eo2r7k4Ou5MwmThS/6lcIe1ICyb7UBJKGRIUUdqc2ASdE/42lgz6zFUnzAIhtXnBVrQ==}
 
-  kosui@https://codeload.github.com/kosolabs/kosui/tar.gz/890248573e13a3de1e3cf51db690247e80ccedb5:
-    resolution: {gitHosted: true, integrity: sha512-ulZKYXfsjxMXpESxwqULXcvvnHbIaTG7o8ruMT57qme1gV04lor8Hm9v3GWUqSiPEFLqRlNwVAFenu1H86qtzQ==, tarball: https://codeload.github.com/kosolabs/kosui/tar.gz/890248573e13a3de1e3cf51db690247e80ccedb5}
-    version: 0.16.0
+  kosui@0.17.0:
+    resolution: {integrity: sha512-8zbJo2ofyxSrgZ8jrkAHmBcMrBiY9xL/bZ8m2op0zEDqz+UcNDvPlxS9vZ/OHYqtbGb0WBhk06B2xnYuaVbzQw==}
     engines: {node: '>= 20'}
     peerDependencies:
-      svelte: ^5.0.0
+      svelte: ^5.56.5
 
   levn@0.4.1:
     resolution: {integrity: sha512-+bT2uH4E5LGE7h/n3evcS/sQlJXCpIp6ym8OWJ5eV6+67Dsql/LaaT7qJBAt2rzfoa/5QBGBhxDix1dMt2kQKQ==}
@@ -3681,7 +3680,7 @@ snapshots:
 
   known-css-properties@0.37.0: {}
 
-  kosui@https://codeload.github.com/kosolabs/kosui/tar.gz/890248573e13a3de1e3cf51db690247e80ccedb5(svelte@5.63.0(@typescript-eslint/types@8.77.0)):
+  kosui@0.17.0(svelte@5.63.0(@typescript-eslint/types@8.77.0)):
     dependencies:
       '@lucide/svelte': 1.96.0(svelte@5.63.0(@typescript-eslint/types@8.77.0))
       clsx: 2.1.1

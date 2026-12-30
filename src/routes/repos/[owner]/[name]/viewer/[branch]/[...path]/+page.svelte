@@ -57,7 +57,6 @@
   getCommands().offer(() => [
     new Action({
       id: "song.display",
-      category: "Song",
       name: "Display",
       icon: SlidersHorizontal,
       shortcut: new Shortcut({ key: "m" }),
@@ -65,7 +64,6 @@
     }),
     new Action({
       id: "song.controls",
-      category: "Song",
       name: "Show or hide the controls",
       icon: PanelTop,
       shortcut: new Shortcut({ key: "h" }),

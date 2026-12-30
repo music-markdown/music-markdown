@@ -10,7 +10,6 @@
   getCommands().offer(() => [
     new Action({
       id: "song.video",
-      category: "Song",
       name: "Show or hide the video",
       icon: SquarePlay,
       shortcut: new Shortcut({ key: "y" }),

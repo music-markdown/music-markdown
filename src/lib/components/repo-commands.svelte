@@ -14,7 +14,6 @@
       : [
           new Action({
             id: "repo.keep",
-            category: "Songs",
             name: "Add this repository",
             icon: BookmarkPlus,
             callback: () => {

@@ -27,7 +27,6 @@
   getCommands().offer(() => [
     new Action({
       id: "repo.add",
-      category: "App",
       name: "Add a repository",
       icon: Plus,
       shortcut: new Shortcut({ key: "n" }),
