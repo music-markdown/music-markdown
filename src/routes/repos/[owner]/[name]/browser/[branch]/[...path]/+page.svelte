@@ -8,6 +8,7 @@
     parentOf,
     repoAddress,
     songAddress,
+    songName,
   } from "#lib/addresses.js";
   import { getCommands } from "#lib/commands.svelte.js";
   import AppMenu from "#lib/components/app-menu.svelte";
@@ -16,7 +17,13 @@
   import RepoCommands from "#lib/components/repo-commands.svelte";
   import SongSearch from "#lib/components/song-search.svelte";
   import Toolbar from "#lib/components/toolbar.svelte";
-  import { AccessError, fetchFolder } from "#lib/github.js";
+  import {
+    AccessError,
+    fetchFolder,
+    inListOrder,
+    type FolderItem,
+  } from "#lib/github.js";
+  import { recentSongs } from "#lib/live-songs.svelte.js";
   import { currentAccount, isLoggedIn } from "#lib/account.svelte.js";
   import { offerLogin, offerRepositories } from "#lib/offers.js";
   import {
@@ -65,6 +72,8 @@
     savedItems?.length ? savedItems : fetchFolder(repo, branch, path),
   );
 
+  const recent = $derived(recentSongs(repo, branch));
+
   let search: SongSearch;
 
   const folders = $derived(path ? path.split("/") : []);
@@ -97,6 +106,23 @@
       callback: refresh,
     }),
   ]);
+
+  /** Without a saved copy to update, shows new songs without asking GitHub. */
+  function withRecent(found: FolderItem[]): FolderItem[] {
+    if (saved) return found;
+    const missing = recent.filter(
+      (song) =>
+        parentOf(song) === path && !found.some((item) => item.path === song),
+    );
+    return [
+      ...found,
+      ...missing.map((path) => ({
+        name: path.split("/").at(-1)!,
+        path,
+        type: "file" as const,
+      })),
+    ].sort(inListOrder);
+  }
 
   async function refresh() {
     if (repos.value.includes(repo)) {
@@ -173,11 +199,23 @@
 
 <main class="mx-auto min-h-[calc(100dvh-3.5rem)] max-w-3xl p-4 pb-24">
   <Breadcrumbs path={crumbs} class="mb-2 px-4 text-sm" />
+  {#if !path && recent.length}
+    <h2 id="recent" class="px-4 pt-2 text-sm font-medium">Recently added</h2>
+    <List aria-labelledby="recent" class="mb-2">
+      {#each recent as song (song)}
+        <ListItem href={songAddress(repo, branch, song)}>
+          {#snippet leading()}<FileMusic size={24} />{/snippet}
+          {songName(song)}
+        </ListItem>
+      {/each}
+    </List>
+    <h2 class="px-4 pt-2 text-sm font-medium">All songs</h2>
+  {/if}
   {#await items}
     <LinearProgress aria-label="Loading" />
   {:then found}
     <List aria-label={title}>
-      {#each found as item (item.path)}
+      {#each withRecent(found) as item (item.path)}
         <ListItem
           href={item.type === "dir"
             ? folderAddress(repo, branch, item.path)
@@ -191,7 +229,7 @@
           {#snippet trailing()}
             <FileMenu {repo} {branch} {item} onchange={reload} />
           {/snippet}
-          {item.type === "dir" ? item.name : item.name.replace(/\.md$/i, "")}
+          {item.type === "dir" ? item.name : songName(item.path)}
         </ListItem>
       {/each}
     </List>

@@ -18,6 +18,7 @@ Features:
   - [ABC music notation](https://en.wikipedia.org/wiki/ABC_notation)
 - Read and write Music Markdown files from your own GitHub repository.
   - Automatically convert existing guitar tablature to Music Markdown.
+- See songs as soon as anyone adds them, if the repository has the [MusicMD App](https://github.com/apps/musicmd-app).
 - Open the songs in the repositories you've added without a connection.
 - Rehearse along with YouTube videos.
 - Follow a song hands-free with autoscroll, or turn half pages with a pedal.

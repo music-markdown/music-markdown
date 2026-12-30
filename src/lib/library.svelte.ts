@@ -37,6 +37,8 @@ export interface SavedRepo {
   items: TreeItem[];
 }
 
+type Latest = Omit<SavedRepo, "items">;
+
 const DOWNLOADS_AT_ONCE = 8;
 
 const library = new Stored<Record<string, SavedRepo>>("library", {});
@@ -197,24 +199,40 @@ export async function syncLibrary() {
       await forget(repo);
     }
   }
-  const results = await Promise.allSettled(repos.value.map(syncRepo));
+  const results = await Promise.allSettled(
+    repos.value.map((repo) => syncRepo(repo)),
+  );
   const failed = results.find((result) => result.status === "rejected");
   if (failed) throw failed.reason;
 }
 
-export function syncRepo(repo: string): Promise<void> {
+/**
+ * Brings a saved repository up to date if it isn't at this commit. Each device
+ * asks GitHub for less when it's told what the latest is.
+ */
+export async function syncTo(repo: string, commit: string, latest?: Latest) {
+  while (syncing.has(repo)) await syncing.get(repo)?.catch(() => {});
+  const saved = savedRepo(repo);
+  if (saved && saved.commit !== commit) await syncRepo(repo, latest);
+}
+
+export function syncRepo(repo: string, latest?: Latest): Promise<void> {
   if (!canSaveSongs()) return Promise.resolve();
   const running = syncing.get(repo);
   if (running) return running;
-  const sync = download(repo).finally(() => syncing.delete(repo));
+  const sync = download(repo, latest).finally(() => syncing.delete(repo));
   syncing.set(repo, sync);
   return sync;
 }
 
-async function download(repo: string): Promise<void> {
-  const before = savedRepo(repo);
+async function fetchLatest(repo: string): Promise<Latest> {
   const { branch, isPrivate } = await fetchRepo(repo);
-  const commit = await fetchCommit(repo, branch);
+  return { branch, isPrivate, commit: await fetchCommit(repo, branch) };
+}
+
+async function download(repo: string, latest?: Latest): Promise<void> {
+  const before = savedRepo(repo);
+  const { branch, isPrivate, commit } = latest ?? (await fetchLatest(repo));
   const items =
     before?.commit === commit
       ? before.items
