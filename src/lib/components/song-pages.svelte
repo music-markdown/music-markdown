@@ -1,8 +1,10 @@
 <script lang="ts">
   import {
+    isHalfTurned,
     lastTurn,
     pagesShown,
     pageStarts,
+    sheetCount,
     turnOfKey,
     type Block,
   } from "#lib/page-turns.js";
@@ -22,9 +24,9 @@
   const MARGIN = 12;
 
   const SPLIT_CLASSES: Record<Split, string> = {
-    auto: "portrait:flex-col portrait:divide-y landscape:divide-x",
-    beside: "divide-x",
-    stacked: "flex-col divide-y",
+    auto: "portrait:flex-col portrait:divide-y-4 landscape:divide-x-4",
+    beside: "divide-x-4",
+    stacked: "flex-col divide-y-4",
   };
 
   let halfWidth = $state(0);
@@ -56,6 +58,7 @@
     ),
   );
   const pages = $derived(pagesShown(turned));
+  const halfTurned = $derived(isHalfTurned(turned));
 
   $effect(() => {
     if (songHeight && song.html) blocks = measure(copies[0]);
@@ -115,7 +118,11 @@
 <svelte:window {onkeydown} />
 
 <div
-  class={["flex h-full divide-m3-outline-variant", SPLIT_CLASSES[split.value]]}
+  class={[
+    "flex h-full",
+    SPLIT_CLASSES[split.value],
+    halfTurned ? "divide-m3-primary" : "divide-transparent",
+  ]}
 >
   {#each pages as page, half (half)}
     {const { top, height: shown } = $derived(slice(page))}
@@ -152,11 +159,11 @@
           {@html song.html}
         </div>
       </div>
-      {#if starts.length > 2 && page < starts.length}
+      {#if starts.length > 2 && (halfTurned || half === 1)}
         <div
           class="absolute right-2 bottom-1 rounded-full bg-m3-surface-container px-2 text-xs text-m3-on-surface-variant tabular-nums"
         >
-          {page + 1} / {starts.length}
+          {Math.floor(page / 2) + 1} / {sheetCount(starts.length)}
         </div>
       {/if}
     </div>
