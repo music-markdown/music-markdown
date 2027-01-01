@@ -3,4 +3,4 @@ allowBuilds:
   esbuild: true
   workerd: true
 minimumReleaseAgeExclude:
-  - kosui@0.18.0
+  - kosui@0.19.0

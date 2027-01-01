@@ -47,7 +47,7 @@
   let syncedAt = 0;
   let syncProblem = "";
 
-  keepOnDevice();
+  keepOnDevice(toasts);
 
   $effect(() => {
     void repos.value;
