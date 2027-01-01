@@ -22,7 +22,7 @@
     "@lucide/svelte": "^1.96.0",
     "dompurify": "^3.5.2",
     "js-base64": "^3.9.11",
-    "kosui": "^0.18.0",
+    "kosui": "^0.19.0",
     "markdown-it": "^14.4.0",
     "markdown-it-music": "^2.0.6",
     "uqr": "^0.1.3"

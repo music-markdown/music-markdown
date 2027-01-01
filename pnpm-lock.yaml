@@ -195,8 +195,8 @@ importers:
         specifier: ^3.9.11
         version: 3.9.11
       kosui:
-        specifier: ^0.18.0
-        version: 0.18.0(svelte@5.63.0(@typescript-eslint/types@8.77.0))
+        specifier: ^0.19.0
+        version: 0.19.0(svelte@5.63.0(@typescript-eslint/types@8.77.0))
       markdown-it:
         specifier: ^14.4.0
         version: 14.4.0
@@ -1735,8 +1735,8 @@ packages:
   known-css-properties@0.37.0:
     resolution: {integrity: sha512-JCDrsP4Z1Sb9JwG0aJ8Eo2r7k4Ou5MwmThS/6lcIe1ICyb7UBJKGRIUUdqc2ASdE/42lgz6zFUnzAIhtXnBVrQ==}
 
-  kosui@0.18.0:
-    resolution: {integrity: sha512-F3MVzihiifc31TFa/Vx4F0aU3oABJ96oAqUPTOXAZB95kEBL57cBQ9XEaQ7hW6e9PjihwBQV/OadzQDP3bdegQ==}
+  kosui@0.19.0:
+    resolution: {integrity: sha512-ZOUgg5LlAaCPGZmseZXBdvDyp8BkwdPVzdw9L9Ck+pOlY65zorBDLvXGpuTujg/eALQwoiPvfCKc3lLNwAV7/A==}
     engines: {node: '>= 20'}
     peerDependencies:
       svelte: ^5.56.5
@@ -3763,7 +3763,7 @@ snapshots:
 
   known-css-properties@0.37.0: {}
 
-  kosui@0.18.0(svelte@5.63.0(@typescript-eslint/types@8.77.0)):
+  kosui@0.19.0(svelte@5.63.0(@typescript-eslint/types@8.77.0)):
     dependencies:
       '@codemirror/commands': 6.11.2
       '@codemirror/language': 6.13.1
